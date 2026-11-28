@@ -41,7 +41,7 @@ window.RC_STARTER_DECKS = [
       { "qty": 2, "number": 203, "name": "Tenebrous Seed" },
       { "qty": 5, "number": 205, "name": "Night Warden" },
       { "qty": 3, "number": 206, "name": "Bubbling Tarslime" },
-      { "qty": 4, "number": 241, "name": "Shadow Pickpocket" },
+      { "qty": 4, "number": 241, "name": "Full Moon Pincher" },
       { "qty": 3, "number": 210, "name": "Filth Flinger" },
       { "qty": 3, "number": 212, "name": "Hush Raven" },
       { "qty": 2, "number": 214, "name": "Master of Thieves" },
@@ -58,7 +58,7 @@ window.RC_STARTER_DECKS = [
       { "qty": 1, "number": 244, "name": "Argent, the Skeleton Key" },
       { "qty": 1, "number": 246, "name": "Ink Tide" },
       { "qty": 2, "number": 245, "name": "Darkness Absolute" },
-      { "qty": 1, "number": 240, "name": "Nocturne of Shadow" },
+      { "qty": 1, "number": 240, "name": "Nocturne Macabre" },
       { "qty": 1, "number": 412, "name": "Anti-mage Mine" }
     ]
   },

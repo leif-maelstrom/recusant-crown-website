@@ -530,9 +530,11 @@
     var keys = lineKeys = inlineKeys(text);
     text = encode(text, keys);
     // A closing quote is flavour only when it follows a finished sentence, so
-    // quoted ability text ("...with "Strike: ..."") stays rules text.
-    var m = /^((?:.*?[.!?)"])?)\s*("[^"]*")\s*$/.exec(text || '');
-    var rules = m ? m[1] : (text || ''), flavor = m ? m[2] : '';
+    // quoted ability text ("...with "Strike: ..."") stays rules text. Flavour
+    // that isn't a quotation (or has an attribution) goes in *asterisks*,
+    // which aren't printed.
+    var m = /^((?:.*?[.!?)"])?)\s*("[^"]*"|\*[^*]+\*)\s*$/.exec(text || '');
+    var rules = m ? m[1] : (text || ''), flavor = m ? m[2].replace(/^\*|\*$/g, '') : '';
     for (var size = 40; size >= 14; size--) {
       var lh = size * 1.14, gap = rules && flavor ? size * 0.5 : 0;
       ctx.font = BODY.replace('{px}', size);

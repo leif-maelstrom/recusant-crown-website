@@ -260,7 +260,7 @@ window.RC_TTS = {
   "103": [
    0,
    49,
-   "Brave Squire"
+   "Princess Errant"
   ],
   "104": [
    0,

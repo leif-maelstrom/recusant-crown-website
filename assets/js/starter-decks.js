@@ -66,7 +66,7 @@ window.RC_STARTER_DECKS = [
     "id": "resolve-sunny-punks", "name": "Sunny Punks", "faction": "Resolve", "set": "Fablemire-r2", "starter": "Starter 2: Resolve vs Light",
     "description": "Win the fight. Cheap Knights and Dwarves hold the lanes, Nikko and Tenmei lead the charge, and chained Technics clear the way. When the hand is full, Dive Into the Heart and pour it all into one Battlecry.",
     "cards": [
-      { "qty": 4, "number": 103, "name": "Brave Squire" },
+      { "qty": 4, "number": 103, "name": "Princess Errant" },
       { "qty": 4, "number": 104, "name": "Willing Volunteer" },
       { "qty": 5, "number": 102, "name": "Dwarf Miner" },
       { "qty": 2, "number": 101, "name": "Lone Champion" },

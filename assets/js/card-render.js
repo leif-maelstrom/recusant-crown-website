@@ -413,7 +413,7 @@
     }
     ctx.font = BODY.replace('{px}', 20);
     var lines = wrap(ctx, text, maxW).slice(0, 2);
-    lines.forEach(function (l, i) { ctx.fillText(l, x, y - 11 + i * 22, maxW); });
+    lines.forEach(function (l, i) { ctx.fillText(l, x, y - 20 + i * 22, maxW); });
   }
 
   function wrap(ctx, text, maxW) {
@@ -489,13 +489,19 @@
     var g = glyphSize(ctx);
     return pieces(str).reduce(function (w, p) { return w + (isGlyph(p) ? advance(g, p) : ctx.measureText(p).width); }, 0);
   }
+  // A line break in the text ("\n") always starts a new line, so a choice's
+  // options or a Tale's chapters each get their own.
   function wrapRich(ctx, text, maxW) {
-    var lines = [], cur = '';
-    text.split(/\s+/).forEach(function (word) {
-      var next = cur ? cur + ' ' + word : word;
-      if (cur && measure(ctx, next) > maxW) { lines.push(cur); cur = word; } else cur = next;
+    var lines = [];
+    text.split('\n').forEach(function (para) {
+      var cur = '';
+      para.split(/[ \t]+/).forEach(function (word) {
+        if (!word) return;
+        var next = cur ? cur + ' ' + word : word;
+        if (cur && measure(ctx, next) > maxW) { lines.push(cur); cur = word; } else cur = next;
+      });
+      lines.push(cur);
     });
-    if (cur) lines.push(cur);
     return lines;
   }
   function drawRich(ctx, str, cx, y, keys, glyphs) {
@@ -533,22 +539,58 @@
     // quoted ability text ("...with "Strike: ..."") stays rules text. Flavour
     // that isn't a quotation (or has an attribution) goes in *asterisks*,
     // which aren't printed.
-    var m = /^((?:.*?[.!?)"])?)\s*("[^"]*"|\*[^*]+\*)\s*$/.exec(text || '');
+    var m = /^((?:[\s\S]*?[.!?)"])?)\s*("[^"]*"|\*[^*]+\*)\s*$/.exec(text || '');
     var rules = m ? m[1] : (text || ''), flavor = m ? m[2].replace(/^\*|\*$/g, '') : '';
-    for (var size = 40; size >= 14; size--) {
-      var lh = size * 1.14, gap = rules && flavor ? size * 0.5 : 0;
-      ctx.font = BODY.replace('{px}', size);
-      var a = rules ? wrapRich(ctx, rules, w) : [];
-      ctx.font = ITALIC.replace('{px}', size);
-      var b = flavor ? wrapRich(ctx, flavor, w) : [];
-      var total = (a.length + b.length) * lh + gap;
-      if (total <= h || size === 14) break;
+    // Pick the largest size that fits. List entries (choices, chapters,
+    // Endings, deeds) shouldn't end on a lone word or under a quarter line, so
+    // down to 32px (80%) a smaller size is used if it leaves fewer stubs.
+    var size, L, best = null;
+    for (size = 40; size >= 14; size--) {
+      L = layoutRules(ctx, rules, flavor, w, size);
+      if (L.height > h && size > 14) continue;
+      if (!best || L.stubs < best.L.stubs) best = { size: size, L: L };
+      if (!best.L.stubs || size <= 32) break;
     }
-    var top = y + (h - total) / 2 + lh * 0.8;
+    size = best.size; L = best.L;
+    if (L.stubs && typeof window !== 'undefined') (window.RC_STUBS = window.RC_STUBS || []).push(text.slice(0, 40));
+    var top = y + (h - L.height) / 2 + size * 1.14 * 0.8;
+    L.lines.forEach(function (l) {
+      ctx.font = (l.italic ? ITALIC : BODY).replace('{px}', size);
+      var cx = l.left ? x + INSET + l.indent + measure(ctx, l.s) / 2 : x + w / 2;
+      drawRich(ctx, l.s, cx, top + l.y, keys, glyphs || {});
+    });
+  }
+
+  // A paragraph that starts like this is a list entry: left-aligned, with
+  // wrapped lines indented under its text and a little space around the list.
+  var ITEM = /^(•|\d+\.|Ending\b|Deed:|Reward:|Each deed:|Fifth deed:)/;
+  var INSET = 8;
+  function layoutRules(ctx, rules, flavor, w, size) {
+    var lh = size * 1.14, pad = size * 0.3, y = 0, lines = [], stubs = 0, prevItem = false;
     ctx.font = BODY.replace('{px}', size);
-    a.forEach(function (l, i) { drawRich(ctx, l, x + w / 2, top + i * lh, keys, glyphs || {}); });
-    ctx.font = ITALIC.replace('{px}', size);
-    b.forEach(function (l, i) { drawRich(ctx, l, x + w / 2, top + (a.length + i) * lh + gap, keys, glyphs || {}); });
+    (rules ? rules.split('\n') : []).forEach(function (para, i) {
+      var item = ITEM.test(para);
+      if (item !== prevItem && i > 0) y += pad;
+      if (item) {
+        var iw = w - 2 * INSET, marker = /^(•|\d+\.)\s/.exec(para), ind = marker ? measure(ctx, marker[0]) : 0;
+        var first = wrapRich(ctx, para, iw)[0], rest = para.slice(first.length).trim();
+        lines.push({ s: first, left: true, indent: 0, y: y }); y += lh;
+        var more = rest ? wrapRich(ctx, rest, iw - ind) : [];
+        more.forEach(function (s) { lines.push({ s: s, left: true, indent: ind, y: y }); y += lh; });
+        var last = more.length ? more[more.length - 1] : null;
+        if (last && (measure(ctx, last) < (iw - ind) / 4 || !/\s/.test(last.trim()))) stubs++;
+      } else {
+        wrapRich(ctx, para, w).forEach(function (s) { lines.push({ s: s, y: y }); y += lh; });
+      }
+      prevItem = item;
+    });
+    if (prevItem && flavor) y += pad;
+    if (rules && flavor) y += size * 0.5;
+    if (flavor) {
+      ctx.font = ITALIC.replace('{px}', size);
+      wrapRich(ctx, flavor, w).forEach(function (s) { lines.push({ s: s, italic: true, y: y }); y += lh; });
+    }
+    return { lines: lines, height: y, stubs: stubs };
   }
 
   // A number on an icon: plain black on light icons, white on dark ones.
@@ -655,23 +697,24 @@
       line(ctx, card.type || '', HEAD, 38, 56, 577, 586, 'left');
       if (style === 'legendary') markerSymbol(ctx, style, 680, 563);
       else rarity(ctx, card.rarity, 680, 563);
-      rulesText(ctx, card.text, 56, 602, 644, 320, glyphs);
+      rulesText(ctx, card.text, 56, 602, 644, 331, glyphs);
 
-      // Footer: set and number between the bloom and power icons, the
-      // artist between power and bounty.
-      line(ctx, (card.set || 'Fablemire-r2') + '-#' + pad(card.number), BODY, 24, 217, 962, 186, 'center');
-      credit(ctx, 'Art: ' + (card.artist || 'TBD'), 522, 962, 200);
+      // Footer, just above the text box's bottom edge: set and number between
+      // the bloom and power icons, the artist between power and bounty.
+      line(ctx, (card.set || 'Fablemire-r2') + '-#' + pad(card.number), BODY, 24, 217, 986, 186, 'center');
+      credit(ctx, 'Art: ' + (card.artist || 'TBD'), 522, 986, 200);
 
       // Cost, kept clear of the border.
       ctx.drawImage(ic[0], 14, 14, 112, 112);
       number(ctx, card.cost, 70, 70, full ? 42 : 40, numberColor(card.faction, !full || card.faction === 'Light'));
       if (entity) {
-        ctx.drawImage(ic[1], 14, 920, 100, 100);
-        number(ctx, card.bloom, 64, 970, 40, numberColor(card.faction, card.faction === 'Light' || card.faction === 'Essence'));
-        ctx.drawImage(ic[2], 320, 920, 100, 100);
-        number(ctx, card.power, 370, 970, 40, true);
-        ctx.drawImage(ic[3], 625, 920, 100, 100);
-        if (!crown(card)) number(ctx, card.bounty, 675, 970, 40, !CORNER[card.bountyFaction] || card.bountyFaction === 'Light');
+        // Stats sit just above the outer border.
+        ctx.drawImage(ic[1], 14, 931, 100, 100);
+        number(ctx, card.bloom, 64, 981, 40, numberColor(card.faction, card.faction === 'Light' || card.faction === 'Essence'));
+        ctx.drawImage(ic[2], 320, 931, 100, 100);
+        number(ctx, card.power, 370, 981, 40, true);
+        ctx.drawImage(ic[3], 625, 931, 100, 100);
+        if (!crown(card)) number(ctx, card.bounty, 675, 981, 40, !CORNER[card.bountyFaction] || card.bountyFaction === 'Light');
       }
       return canvas;
     });

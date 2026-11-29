@@ -30,8 +30,10 @@
 //           *flavour in asterisks* when it isn't a quotation). A line break
 //           ("\n") starts a new line: one per choice, chapter or Ending. Symbols
 //           can go in it: {Light} {Insight} {Resolve} {Ink} (or ⚪ 🔵 🔴 ⚫)
-//           for a faction's own symbol, {Essence} for the grey circle
-//           (Essence only), {Any} for the Essence cross (any resource), and
+//           for a faction's own symbol, {Essence} for the plain grey circle
+//           (any resource: write any-currency costs as {Essence 2}, since
+//           Essence can always pay), {Essence only} for the Essence cross
+//           (only Essence can pay; {Essence only 2} with a number), and
 //           {Essence Ink} etc. for the grey circle with that faction's circle
 //           orbiting it. {Power 1} and {Bounty 0} draw the Power starburst or
 //           Bounty circle with that number inside, and {Insight 2},
@@ -338,7 +340,7 @@ window.RC_CARDS = [
   {"number": 357, "set": "Fablemire-r2", "name": "Edict of Silence", "image": "assets/cards/0357-edict-of-silence.jpg", "art": true, "artist": "Magi Grimm with RFab.ai", "faction": "Light", "kind": "Spell", "cost": 5, "type": "Echo", "rarity": "Rare", "text": "If a player would cast an Echo, it fades instead of entering. (Played Echos aren't affected.) Whenever a player casts an Echo, put silence counters on Edict of Silence equal to that Echo's cost. Refrain {Light X}, where X is the number of silence counters on Edict of Silence."},
   {"number": 358, "set": "Fablemire-r2", "name": "Seek the Grail", "image": "assets/cards/0358-seek-the-grail.jpg", "art": true, "artist": "Magi Grimm with RFab.ai", "faction": "Light", "kind": "Spell", "cost": 6, "type": "Echo, Quest", "rarity": "Uncommon", "text": "Target creature you control gains the Pilgrim Role.\nDeed: it survives a push at the Front of its lane.\nReward: it Blooms twice and gains {Light 2}."},
   {"number": 359, "set": "Fablemire-r2", "name": "The Last Page", "image": "assets/cards/0359-the-last-page.jpg", "art": true, "artist": "Magi Grimm with RFab.ai", "faction": "Light", "kind": "Spell", "cost": 9, "type": "Echo, Overdrive", "rarity": "Rare", "text": "Dreams can't cycle. (Drawing from an empty Dream draws nothing.) Whenever a creature enters under your control, obliterate the top card of your Dream or The Last Page fades. At the start of your turn, if every opponent's Dream is empty and yours isn't, you win. \"And they lived. The end.\""},
-  {"number": 360, "set": "Fablemire-r2", "name": "Gag Order", "image": "assets/cards/0360-gag-order.jpg", "art": true, "artist": "Magi Grimm with RFab.ai", "faction": "Light", "kind": "Spell", "cost": 2, "type": "Echo", "rarity": "Common", "text": "Echos cost {Any 2} more to cast."},
+  {"number": 360, "set": "Fablemire-r2", "name": "Gag Order", "image": "assets/cards/0360-gag-order.jpg", "art": true, "artist": "Magi Grimm with RFab.ai", "faction": "Light", "kind": "Spell", "cost": 2, "type": "Echo", "rarity": "Common", "text": "Echos cost {Essence 2} more to cast."},
   {"number": 361, "set": "Fablemire-r2", "name": "Swan Maiden", "image": "assets/cards/0361-swan-maiden.jpg", "art": true, "artist": "Magi Grimm with RFab.ai", "faction": "Light", "kind": "Entity", "cost": 3, "type": "Denizen Fae · Princess", "rarity": "Common", "bloom": 4, "power": 2, "bounty": 2, "text": "Bargain — Target opponent may draw a card. If they do, Swan Maiden Blooms."},
   {"number": 362, "set": "Fablemire-r2", "name": "Lantern Angel", "image": "assets/cards/0362-lantern-angel.jpg", "art": true, "artist": "Magi Grimm with RFab.ai", "faction": "Light", "kind": "Entity", "cost": 2, "type": "Angel", "rarity": "Common", "bloom": 4, "power": 1, "bounty": 1, "text": "Strike: Obliterate a card from target opponent's Fade."},
   {"number": 363, "set": "Fablemire-r2", "name": "Choir Recruiter", "image": "assets/cards/0363-choir-recruiter.jpg", "art": true, "artist": "Magi Grimm with RFab.ai", "faction": "Light", "kind": "Entity", "cost": 2, "type": "Angel", "rarity": "Common", "bloom": 4, "power": 1, "bounty": 1, "text": "When Choir Recruiter enters, you may search your Dream for an Angel card that costs less, reveal it and put it into your hand."},

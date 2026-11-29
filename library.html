@@ -18,7 +18,7 @@
   <link rel="manifest" href="site.webmanifest">
   <link rel="alternate" type="application/rss+xml" title="Recusant Crown: Milestones" href="milestones.xml">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Fira+Sans:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=309616d5">
+  <link rel="stylesheet" href="assets/css/style.css?v=837ea8d8">
   <!-- Visit counter: GoatCounter (no cookies, no personal data) -->
   <script data-goatcounter="https://magiwolfgrimm.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
@@ -55,7 +55,8 @@
     <section class="section card" id="library">
       <h2>All Cards</h2>
       <p class="section-desc">
-        Tap a card to see it up close. Search or filter by faction, cost, rarity and more.
+        Tap a card to see it up close. Search or filter by faction, cost, rarity and more,
+        then press Show Cards (or press it with nothing set to browse every card).
         Download any card, or build a print sheet:
         add the cards you want, then print. Cards come out at standard size
         (2.5 &times; 3.5 in), nine to a page, on Letter or A4.
@@ -94,11 +95,13 @@
             <option value="yes">Finished art only</option>
           </select>
         </label>
+        <button type="button" class="btn btn-primary library-apply" id="libraryApply">Show Cards</button>
         <button type="button" class="library-clear" id="libraryClear">Clear</button>
       </div>
 
       <div class="library-grid" id="libraryGrid" data-lightbox-group></div>
       <p class="library-empty" id="libraryEmpty" hidden>No cards match that search and those filters.</p>
+      <div class="library-more"><button type="button" class="btn" id="libraryMore" hidden>Show More</button></div>
     </section>
 
     <section class="section card" id="print-sheet">
@@ -130,8 +133,8 @@
   <script src="assets/js/card-data.js?v=0c7a7b8b"></script>
   <script src="assets/js/card-render.js?v=174585d6"></script>
   <script src="assets/js/print-sheet.js?v=c1db8120"></script>
-  <script src="assets/js/library.js?v=7ad2db53"></script>
-  <script src="assets/js/lightbox.js?v=3c4fd3a2"></script>
+  <script src="assets/js/library.js?v=79348d09"></script>
+  <script src="assets/js/lightbox.js?v=74ed028d"></script>
   <script src="assets/js/brand.js?v=58a0f844"></script>
 </body>
 </html>

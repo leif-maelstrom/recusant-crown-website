@@ -95,19 +95,11 @@
       track('download/' + cardKey(card), 'Downloaded ' + card.name);
     });
 
-    // Draw the card from its data. If that fails, show the old image file,
-    // labelled when its text is out of date.
-    window.RC_RENDER.lazy(img, card, function (rendered) {
-      dl.href = img.src;
-      dl.setAttribute('data-ready', '1');
-      if (!rendered && card.imagePending) {
-        var pending = document.createElement('div');
-        pending.className = 'library-card-pending';
-        pending.textContent = 'Updated text, new image coming';
-        info.appendChild(pending);
-        img.setAttribute('data-lightbox-note', 'Card #' + pad(card.number) + ' \u00b7 updated text, new image coming');
-      }
-    });
+    // Small thumbnails are drawn as the tile nears the screen and let go
+    // once it is far away (see "Thumbnails" below). The lightbox, downloads
+    // and the print sheet still use full-size renders.
+    img.setAttribute('data-lightbox-full', '');
+    img.__rcJob = { card: card };
 
     var qty = document.createElement('div');
     qty.className = 'library-qty';
@@ -131,8 +123,85 @@
     tile.appendChild(info);
     tile.appendChild(actions);
     grid.appendChild(tile);
-    return { card: card, el: tile, qty: qty };
+    var t = { card: card, el: tile, qty: qty, img: img, info: info, url: null, busy: false, near: false };
+    tile.__tile = t;
+    return t;
   });
+
+  // ---- Thumbnails ----
+  // A full render is 750 x 1050, about 3 MB once a phone decodes it, so a
+  // long scroll used to pile up hundreds of them. The grid gets a shrunk
+  // copy instead, drawn when a tile comes within NEAR of the screen and
+  // released when it's more than FAR away.
+  var THUMB_W = 420, THUMB_H = 588;
+
+  function thumb(card) {
+    return window.RC_RENDER.draw(card).then(function (big) {
+      var c = document.createElement('canvas');
+      c.width = THUMB_W; c.height = THUMB_H;
+      var g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(big, 0, 0, THUMB_W, THUMB_H);
+      big.width = big.height = 0;   // free the full-size canvas now
+      return new Promise(function (resolve, reject) {
+        c.toBlob(function (blob) {
+          c.width = c.height = 0;
+          if (blob) resolve(URL.createObjectURL(blob)); else reject(new Error('Could not save ' + card.name));
+        }, 'image/jpeg', 0.88);
+      });
+    });
+  }
+
+  function markPending(t) {
+    if (t.pendingNote || !t.card.imagePending) return;
+    t.pendingNote = true;
+    var pending = document.createElement('div');
+    pending.className = 'library-card-pending';
+    pending.textContent = 'Updated text, new image coming';
+    t.info.appendChild(pending);
+    t.img.setAttribute('data-lightbox-note', 'Card #' + pad(t.card.number) + ' \u00b7 updated text, new image coming');
+  }
+
+  function paint(t) {
+    if (t.url || t.busy || t.img.getAttribute('src')) return;
+    t.busy = true;
+    thumb(t.card).then(function (u) {
+      t.busy = false;
+      if (!t.near) { URL.revokeObjectURL(u); return; }   // scrolled away meanwhile
+      t.url = u;
+      t.img.src = u;
+    }, function () {
+      // Drawing failed: show the old image file, labelled if out of date.
+      t.busy = false;
+      if (t.near) t.img.src = t.card.image;
+      markPending(t);
+    });
+  }
+
+  function release(t) {
+    if (t.img.getAttribute('src')) t.img.removeAttribute('src');
+    if (t.url) { URL.revokeObjectURL(t.url); t.url = null; }
+  }
+
+  var paintShown = null;
+  if ('IntersectionObserver' in window) {
+    var nearWatch = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.__tile.near = true; paint(e.target.__tile); } });
+    }, { rootMargin: '600px 0px' });
+    var farWatch = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) return;
+        e.target.__tile.near = false;
+        release(e.target.__tile);
+      });
+    }, { rootMargin: '2000px 0px' });
+    tiles.forEach(function (t) { nearWatch.observe(t.el); farWatch.observe(t.el); });
+  } else {
+    // Very old browsers: draw whatever is showing, release what isn't.
+    paintShown = function () {
+      tiles.forEach(function (t) { t.near = !t.el.hidden; if (t.near) paint(t); else release(t); });
+    };
+  }
 
   // ---- Search and filters ----
   // Punctuation and spacing are ignored, so "snapcaster's wand" finds
@@ -175,34 +244,79 @@
     });
   }
 
-  function filter() {
+  // Nothing loads until asked: the page opens on one random card, and the
+  // search box and dropdowns only take effect when Show Cards is pressed
+  // (or Enter in the search box). Results come PAGE at a time.
+  var applyBtn = document.getElementById('libraryApply');
+  var moreBtn = document.getElementById('libraryMore');
+  var PAGE = 24;
+  var applied = false, limit = PAGE, sample = null;
+
+  function pickSample() {
+    var withArt = tiles.filter(function (t) { return t.card.art !== false; });
+    var pool = withArt.length ? withArt : tiles;
+    sample = pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function dirty() {
+    return !!search.value.trim() || selects.some(function (s) { return s.value; });
+  }
+
+  function matches() {
     var raw = search.value.trim().replace(/^#/, '');
     var q = simplify(raw);
     var qTight = q.replace(/ /g, '');
     var isNumber = /^\d+$/.test(raw);
-    var active = !!q || selects.some(function (s) { return s.value; });
-    var shown = 0;
-    tiles.forEach(function (t) {
-      var hit = matchesFilters(t.card) && (
+    return tiles.filter(function (t) {
+      return matchesFilters(t.card) && (
         !q ||
         (isNumber ? Number(raw) === t.card.number
                   : t.haystack.indexOf(' ' + q) !== -1 ||
                     t.name.replace(/ /g, '').indexOf(qTight) !== -1));
-      t.el.hidden = !hit;
-      if (hit) shown++;
     });
-    count.textContent = active
-      ? shown + ' of ' + cards.length + ' cards'
-      : cards.length + (cards.length === 1 ? ' card' : ' cards');
-    empty.hidden = shown > 0;
-    clearBtn.disabled = !active;
   }
-  search.addEventListener('input', filter);
-  selects.forEach(function (s) { s.addEventListener('change', filter); });
+
+  function render() {
+    clearBtn.disabled = !dirty() && !applied;
+    if (!applied) {
+      tiles.forEach(function (t) { t.el.hidden = t !== sample; });
+      count.textContent = 'A random card from ' + cards.length + '. Search or filter, then Show Cards.';
+      empty.hidden = true;
+      moreBtn.hidden = true;
+    } else {
+      var hits = matches(), active = dirty();
+      tiles.forEach(function (t) { t.el.hidden = true; });
+      hits.slice(0, limit).forEach(function (t) { t.el.hidden = false; });
+      var shown = Math.min(limit, hits.length);
+      count.textContent = (shown < hits.length ? 'Showing ' + shown + ' of ' : '') +
+        hits.length + (active ? ' matching' : '') + (hits.length === 1 ? ' card' : ' cards') +
+        (active ? ' (of ' + cards.length + ')' : '');
+      empty.hidden = hits.length > 0;
+      moreBtn.hidden = shown >= hits.length;
+      moreBtn.textContent = 'Show More (' + Math.min(PAGE, hits.length - shown) + ')';
+    }
+    if (paintShown) paintShown();
+  }
+
+  function apply() {
+    applied = true;
+    limit = PAGE;
+    render();
+  }
+
+  applyBtn.addEventListener('click', apply);
+  search.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); search.blur(); apply(); }
+  });
+  search.addEventListener('input', function () { clearBtn.disabled = !dirty() && !applied; });
+  selects.forEach(function (s) { s.addEventListener('change', function () { clearBtn.disabled = !dirty() && !applied; }); });
+  moreBtn.addEventListener('click', function () { limit += PAGE; render(); });
   clearBtn.addEventListener('click', function () {
     search.value = '';
     selects.forEach(function (s) { s.value = ''; });
-    filter();
+    applied = false;
+    pickSample();
+    render();
   });
 
   // ---- Print sheet ----
@@ -271,6 +385,7 @@
     });
   });
 
-  filter();
+  pickSample();
+  render();
   updateSheet();
 })();

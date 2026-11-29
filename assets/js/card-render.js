@@ -541,20 +541,56 @@
     // which aren't printed.
     var m = /^((?:[\s\S]*?[.!?)"])?)\s*("[^"]*"|\*[^*]+\*)\s*$/.exec(text || '');
     var rules = m ? m[1] : (text || ''), flavor = m ? m[2].replace(/^\*|\*$/g, '') : '';
-    for (var size = 40; size >= 14; size--) {
-      var lh = size * 1.14, gap = rules && flavor ? size * 0.5 : 0;
-      ctx.font = BODY.replace('{px}', size);
-      var a = rules ? wrapRich(ctx, rules, w) : [];
-      ctx.font = ITALIC.replace('{px}', size);
-      var b = flavor ? wrapRich(ctx, flavor, w) : [];
-      var total = (a.length + b.length) * lh + gap;
-      if (total <= h || size === 14) break;
+    // Pick the largest size that fits. List entries (choices, chapters,
+    // Endings, deeds) shouldn't end on a lone word or under a quarter line, so
+    // down to 32px (80%) a smaller size is used if it leaves fewer stubs.
+    var size, L, best = null;
+    for (size = 40; size >= 14; size--) {
+      L = layoutRules(ctx, rules, flavor, w, size);
+      if (L.height > h && size > 14) continue;
+      if (!best || L.stubs < best.L.stubs) best = { size: size, L: L };
+      if (!best.L.stubs || size <= 32) break;
     }
-    var top = y + (h - total) / 2 + lh * 0.8;
+    size = best.size; L = best.L;
+    if (L.stubs && typeof window !== 'undefined') (window.RC_STUBS = window.RC_STUBS || []).push(text.slice(0, 40));
+    var top = y + (h - L.height) / 2 + size * 1.14 * 0.8;
+    L.lines.forEach(function (l) {
+      ctx.font = (l.italic ? ITALIC : BODY).replace('{px}', size);
+      var cx = l.left ? x + INSET + l.indent + measure(ctx, l.s) / 2 : x + w / 2;
+      drawRich(ctx, l.s, cx, top + l.y, keys, glyphs || {});
+    });
+  }
+
+  // A paragraph that starts like this is a list entry: left-aligned, with
+  // wrapped lines indented under its text and a little space around the list.
+  var ITEM = /^(•|\d+\.|Ending\b|Deed:|Reward:|Each deed:|Fifth deed:)/;
+  var INSET = 8;
+  function layoutRules(ctx, rules, flavor, w, size) {
+    var lh = size * 1.14, pad = size * 0.3, y = 0, lines = [], stubs = 0, prevItem = false;
     ctx.font = BODY.replace('{px}', size);
-    a.forEach(function (l, i) { drawRich(ctx, l, x + w / 2, top + i * lh, keys, glyphs || {}); });
-    ctx.font = ITALIC.replace('{px}', size);
-    b.forEach(function (l, i) { drawRich(ctx, l, x + w / 2, top + (a.length + i) * lh + gap, keys, glyphs || {}); });
+    (rules ? rules.split('\n') : []).forEach(function (para, i) {
+      var item = ITEM.test(para);
+      if (item !== prevItem && i > 0) y += pad;
+      if (item) {
+        var iw = w - 2 * INSET, marker = /^(•|\d+\.)\s/.exec(para), ind = marker ? measure(ctx, marker[0]) : 0;
+        var first = wrapRich(ctx, para, iw)[0], rest = para.slice(first.length).trim();
+        lines.push({ s: first, left: true, indent: 0, y: y }); y += lh;
+        var more = rest ? wrapRich(ctx, rest, iw - ind) : [];
+        more.forEach(function (s) { lines.push({ s: s, left: true, indent: ind, y: y }); y += lh; });
+        var last = more.length ? more[more.length - 1] : null;
+        if (last && (measure(ctx, last) < (iw - ind) / 4 || !/\s/.test(last.trim()))) stubs++;
+      } else {
+        wrapRich(ctx, para, w).forEach(function (s) { lines.push({ s: s, y: y }); y += lh; });
+      }
+      prevItem = item;
+    });
+    if (prevItem && flavor) y += pad;
+    if (rules && flavor) y += size * 0.5;
+    if (flavor) {
+      ctx.font = ITALIC.replace('{px}', size);
+      wrapRich(ctx, flavor, w).forEach(function (s) { lines.push({ s: s, italic: true, y: y }); y += lh; });
+    }
+    return { lines: lines, height: y, stubs: stubs };
   }
 
   // A number on an icon: plain black on light icons, white on dark ones.

@@ -413,7 +413,7 @@
     }
     ctx.font = BODY.replace('{px}', 20);
     var lines = wrap(ctx, text, maxW).slice(0, 2);
-    lines.forEach(function (l, i) { ctx.fillText(l, x, y - 11 + i * 22, maxW); });
+    lines.forEach(function (l, i) { ctx.fillText(l, x, y - 20 + i * 22, maxW); });
   }
 
   function wrap(ctx, text, maxW) {
@@ -489,13 +489,19 @@
     var g = glyphSize(ctx);
     return pieces(str).reduce(function (w, p) { return w + (isGlyph(p) ? advance(g, p) : ctx.measureText(p).width); }, 0);
   }
+  // A line break in the text ("\n") always starts a new line, so a choice's
+  // options or a Tale's chapters each get their own.
   function wrapRich(ctx, text, maxW) {
-    var lines = [], cur = '';
-    text.split(/\s+/).forEach(function (word) {
-      var next = cur ? cur + ' ' + word : word;
-      if (cur && measure(ctx, next) > maxW) { lines.push(cur); cur = word; } else cur = next;
+    var lines = [];
+    text.split('\n').forEach(function (para) {
+      var cur = '';
+      para.split(/[ \t]+/).forEach(function (word) {
+        if (!word) return;
+        var next = cur ? cur + ' ' + word : word;
+        if (cur && measure(ctx, next) > maxW) { lines.push(cur); cur = word; } else cur = next;
+      });
+      lines.push(cur);
     });
-    if (cur) lines.push(cur);
     return lines;
   }
   function drawRich(ctx, str, cx, y, keys, glyphs) {
@@ -533,7 +539,7 @@
     // quoted ability text ("...with "Strike: ..."") stays rules text. Flavour
     // that isn't a quotation (or has an attribution) goes in *asterisks*,
     // which aren't printed.
-    var m = /^((?:.*?[.!?)"])?)\s*("[^"]*"|\*[^*]+\*)\s*$/.exec(text || '');
+    var m = /^((?:[\s\S]*?[.!?)"])?)\s*("[^"]*"|\*[^*]+\*)\s*$/.exec(text || '');
     var rules = m ? m[1] : (text || ''), flavor = m ? m[2].replace(/^\*|\*$/g, '') : '';
     for (var size = 40; size >= 14; size--) {
       var lh = size * 1.14, gap = rules && flavor ? size * 0.5 : 0;
@@ -655,23 +661,24 @@
       line(ctx, card.type || '', HEAD, 38, 56, 577, 586, 'left');
       if (style === 'legendary') markerSymbol(ctx, style, 680, 563);
       else rarity(ctx, card.rarity, 680, 563);
-      rulesText(ctx, card.text, 56, 602, 644, 320, glyphs);
+      rulesText(ctx, card.text, 56, 602, 644, 331, glyphs);
 
-      // Footer: set and number between the bloom and power icons, the
-      // artist between power and bounty.
-      line(ctx, (card.set || 'Fablemire-r2') + '-#' + pad(card.number), BODY, 24, 217, 962, 186, 'center');
-      credit(ctx, 'Art: ' + (card.artist || 'TBD'), 522, 962, 200);
+      // Footer, just above the text box's bottom edge: set and number between
+      // the bloom and power icons, the artist between power and bounty.
+      line(ctx, (card.set || 'Fablemire-r2') + '-#' + pad(card.number), BODY, 24, 217, 986, 186, 'center');
+      credit(ctx, 'Art: ' + (card.artist || 'TBD'), 522, 986, 200);
 
       // Cost, kept clear of the border.
       ctx.drawImage(ic[0], 14, 14, 112, 112);
       number(ctx, card.cost, 70, 70, full ? 42 : 40, numberColor(card.faction, !full || card.faction === 'Light'));
       if (entity) {
-        ctx.drawImage(ic[1], 14, 920, 100, 100);
-        number(ctx, card.bloom, 64, 970, 40, numberColor(card.faction, card.faction === 'Light' || card.faction === 'Essence'));
-        ctx.drawImage(ic[2], 320, 920, 100, 100);
-        number(ctx, card.power, 370, 970, 40, true);
-        ctx.drawImage(ic[3], 625, 920, 100, 100);
-        if (!crown(card)) number(ctx, card.bounty, 675, 970, 40, !CORNER[card.bountyFaction] || card.bountyFaction === 'Light');
+        // Stats sit just above the outer border.
+        ctx.drawImage(ic[1], 14, 931, 100, 100);
+        number(ctx, card.bloom, 64, 981, 40, numberColor(card.faction, card.faction === 'Light' || card.faction === 'Essence'));
+        ctx.drawImage(ic[2], 320, 931, 100, 100);
+        number(ctx, card.power, 370, 981, 40, true);
+        ctx.drawImage(ic[3], 625, 931, 100, 100);
+        if (!crown(card)) number(ctx, card.bounty, 675, 981, 40, !CORNER[card.bountyFaction] || card.bountyFaction === 'Light');
       }
       return canvas;
     });

@@ -143,6 +143,10 @@
   function srcOf(el) {
     var src = el.getAttribute('data-lightbox-src') || el.currentSrc || el.src || el.getAttribute('href');
     var job = el.__rcJob;
+    // Library thumbnails are small; open the full-size render instead.
+    if (job && window.RC_RENDER && el.hasAttribute('data-lightbox-full')) {
+      return window.RC_RENDER.url(job.card).catch(function () { return job.card.image; });
+    }
     if (!src && job && window.RC_RENDER) return window.RC_RENDER.url(job.card).catch(function () { return job.card.image; });
     return Promise.resolve(src);
   }

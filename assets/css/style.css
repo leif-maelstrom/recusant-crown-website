@@ -1749,6 +1749,11 @@ button.btn {
   font-size: 0.85rem;
 }
 
+.library-apply { align-self: flex-end; cursor: pointer; font: inherit; font-size: 0.8rem; background: var(--crimson); color: var(--text); }
+.library-more { display: flex; justify-content: center; margin-top: 1.2rem; }
+.library-more .btn { align-self: center; background: none; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.library-more .btn[hidden] { display: none; }
+
 .library-empty {
   margin-top: 1rem;
   color: var(--dim);

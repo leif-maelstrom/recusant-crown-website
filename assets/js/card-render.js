@@ -74,12 +74,30 @@
     return s;
   }
 
-  // Bounty: a plain grey circle, since a bounty pays Essence. A card whose
-  // bounty pays a faction's Clarity (bountyFaction) shows that faction's own
-  // symbol instead, and a crown (bounty "{Majesty}", as on every Rival) pays
-  // Majesty.
+  // The plain grey circle means "any currency": {Essence 2} in rules text,
+  // and the cost badge of an Essence creature.
+  //
+  // Bounty: a faceted shard gem (Magi, Nov 30), since a bounty is what you
+  // get for shattering a creature. It is grey because a bounty pays Essence;
+  // pass a colour to tint it for a bounty that feeds a faction's Clarity.
+  // The facets are drawn as light and shade over the base colour, so any
+  // colour works, and they stay clear of the middle where the number sits.
+  // A card whose bounty pays a faction's Clarity (bountyFaction) still shows
+  // that faction's own symbol for now, and a crown (bounty "{Majesty}", as on
+  // every Rival) pays Majesty.
   function crown(card) { return card.bounty == null || card.bounty === '{Majesty}'; }
-  function bounty() { return '<circle cx="50" cy="50" r="40" fill="' + COLOR.Essence + '"/>'; }
+  function circle() { return '<circle cx="50" cy="50" r="40" fill="' + COLOR.Essence + '"/>'; }
+  function bounty(colour) {
+    var c = colour || COLOR.Essence, edge = 'stroke="#4a4a4a" stroke-width="3" stroke-linejoin="round"';
+    return '<path d="M50 4 L90 36 L50 96 L10 36 Z" fill="' + c + '"/>' +
+      // crown (above the girdle) lit, left pavilion in shade
+      '<path d="M50 4 L90 36 L10 36 Z" fill="#fff" fill-opacity="0.28"/>' +
+      '<path d="M10 36 L50 36 L50 96 Z" fill="#000" fill-opacity="0.12"/>' +
+      // crown facets, and pavilion lines that stop short of the number
+      '<path d="M10 36 H90 M50 4 L36 36 M50 4 L64 36 M30 20 L36 36 M70 20 L64 36 M36 36 L42 44 M64 36 L58 44 M44 78 L50 96 M56 78 L50 96" ' +
+      'fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="1.8"/>' +
+      '<path d="M50 4 L90 36 L50 96 L10 36 Z" fill="none" ' + edge + '/>';
+  }
 
   // A multicolor card's badge carries a circle for each faction it uses.
   function cost(fs) {
@@ -451,7 +469,7 @@
 
   function tokenKey(m, a, b) {
     if (EMOJI[m]) return 'pure ' + EMOJI[m];
-    if (a === 'Power' || a === 'Bounty') return /^(\d+|X)$/.test(b || '') ? a.toLowerCase() + ' ' + b : null;
+    if (a === 'Power' || a === 'Bounty') return /^(\d+|X)$/.test(b || '') ? (a === 'Bounty' ? 'shard' : 'power') + ' ' + b : null;
     if (/^(\d+|X)$/.test(b || '')) {
       if (a === 'Essence' || a === 'Any') return 'bounty ' + b;
       if (a === 'Essence only') return 'cross ' + b;
@@ -474,10 +492,11 @@
   function glyph(key) {
     var p = key.split(' ');
     if (p[0] === 'power') return icon('power', power());
-    if (p[0] === 'bounty') return icon('bounty', bounty());
+    if (p[0] === 'bounty') return icon('circle', circle());
+    if (p[0] === 'shard') return icon('bounty', bounty());
     if (p[0] === 'cross') return icon('essence', essence());
     if (p[0] === 'num') return glyph('pure ' + p[1]);
-    return icon(key, p[0] === 'pure' ? pure(p[1]) : p[0] === 'orbit' ? cost([p[1]]) : p[0] === 'circle' ? bounty() : essence());
+    return icon(key, p[0] === 'pure' ? pure(p[1]) : p[0] === 'orbit' ? cost([p[1]]) : p[0] === 'circle' ? circle() : essence());
   }
 
   // Text becomes runs of plain text and symbols; each symbol is one
@@ -496,7 +515,7 @@
   var lineKeys = [];
   function advance(g, p) {
     var key = lineKeys[p.charCodeAt(0) - PUA] || '';
-    return /^power /.test(key) ? g * 1.3 : /^(bounty|num|cross) /.test(key) ? g * 1.1 : g;
+    return /^power /.test(key) ? g * 1.3 : /^(bounty|shard|num|cross) /.test(key) ? g * 1.1 : g;
   }
   function measure(ctx, str) {
     var g = glyphSize(ctx);
@@ -524,7 +543,7 @@
       if (isGlyph(p)) {
         // The Essence and orbit symbols have more room around them in their
         // boxes than a faction's own circle, so they're drawn larger to match.
-        var key = keys[p.charCodeAt(0) - PUA], img = glyphs[key], stat = /^(power|bounty|cross|num \w+) /.exec(key);
+        var key = keys[p.charCodeAt(0) - PUA], img = glyphs[key], stat = /^(power|bounty|shard|cross|num \w+) /.exec(key);
         var a = advance(g, p), d = key === 'essence' ? g * 1.25 : stat && stat[1] === 'cross' ? g * 1.45 : /^orbit/.test(key) ? g * 1.1 :
           stat ? (stat[1] === 'power' ? g * 1.45 : g * 1.3) : g;
         var cy = y - g * 0.8 + g / 2;
@@ -532,7 +551,7 @@
         if (stat) {
           var font = ctx.font, fill = ctx.fillStyle, n = key.slice(stat[0].length);
           number(ctx, n, x + a / 2, cy, Math.round(g * (stat[1] === 'power' ? (n.length > 1 ? 0.5 : 0.62) : (n.length > 1 ? 0.6 : 0.75))),
-            stat[1] === 'power' || stat[1] === 'num Light');
+            stat[1] === 'power' || stat[1] === 'shard' || stat[1] === 'num Light');
           ctx.font = font; ctx.textAlign = 'left'; ctx.fillStyle = fill;
         }
         x += a;
@@ -650,7 +669,7 @@
     // Multicolor cards show every faction's circle.
     var kind = costKind(card), full = kind === 'pure' && !multi && CORNER[card.faction];
     var badge = full ? glyph('pure ' + card.faction) :
-      kind === 'pure' && !multi && card.faction === 'Essence' ? icon('bounty', bounty()) : icon('cost-' + fs.join('-'), cost(fs));
+      kind === 'pure' && !multi && card.faction === 'Essence' ? icon('circle', circle()) : icon('cost-' + fs.join('-'), cost(fs));
     var icons = [badge];
     var inline = inlineKeys(card.text);
     if (entity) {

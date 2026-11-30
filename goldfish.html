@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solo Table — Recusant Crown</title>
+  <meta name="description" content="Play Recusant Crown against yourself: a shared table for goldfishing and playtesting, with a button to spin to the other side.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Recusant Crown">
+  <meta property="og:title" content="Solo Table — Recusant Crown">
+  <meta property="og:description" content="Play Recusant Crown against yourself: a shared table for goldfishing and playtesting, with a button to spin to the other side.">
+  <meta property="og:url" content="https://www.recusantcrown.com/goldfish.html">
+  <meta property="og:image" content="https://www.recusantcrown.com/assets/art/illustrations/the-library.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="Recusant Crown: Milestones" href="milestones.xml">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Fira+Sans:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=e3e90e65">
+  <!-- Visit counter: GoatCounter (no cookies, no personal data) -->
+  <script data-goatcounter="https://magiwolfgrimm.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+  <div class="container container-wide">
+
+    <header class="card">
+      <div class="brand">
+        <span class="brand-x" aria-hidden="true"></span>
+        <div class="brand-words">
+          <div class="title">Recusant</div>
+          <div class="subtitle">Crown<span class="brand-crown" aria-hidden="true"><span class="brand-crown-inner"></span></span></div>
+        </div>
+      </div>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="fiction.html">Fiction</a>
+        <a href="tales.html">Tales</a>
+        <a href="cards.html" class="active">Card Game</a>
+        <a href="art.html">Art</a>
+        <a href="blog.html">Blog</a>
+      </nav>
+    </header>
+
+    <section class="page-title card">
+      <h1>Solo Table</h1>
+      <p>Play both sides yourself: goldfish a deck, or test two against each other</p>
+    </section>
+
+    <section class="section card gf-setup" id="gfSetup">
+      <h2>Set up a game</h2>
+      <p class="section-desc">Pick a deck for each seat and start. The game deals 9 Dream Anchors (3 per lane) and a hand of 7 for each side,
+        then saves itself on this device as you play. Tap any card to see it and move it; <strong>Spin</strong> turns the table to the other seat.</p>
+      <div class="gf-seats">
+        <label>Seat 1 <select id="gfDeck0"></select></label>
+        <label>Seat 2 <select id="gfDeck1"></select></label>
+      </div>
+      <div class="gf-row">
+        <button class="btn" id="gfStart" type="button">Start game</button>
+        <button class="btn" id="gfResume" type="button" hidden>Resume saved game</button>
+      </div>
+
+      <h3 class="gf-h3">Your decks</h3>
+      <p class="section-desc">Saved only in this browser. Paste a list (&ldquo;5 Well Gazer&rdquo; per line), a deck file, or a
+        <a href="decks.html">Decks page</a> share link, or bring in the deck you are building there.</p>
+      <ul class="gf-saved" id="gfSaved"></ul>
+      <div class="gf-add">
+        <input id="gfName" type="text" placeholder="Deck name" maxlength="60">
+        <textarea id="gfPaste" rows="5" placeholder="# My deck&#10;5 Well Gazer&#10;4 Goblin Ragamuffin"></textarea>
+        <div class="gf-row">
+          <button class="btn" id="gfSave" type="button">Save deck</button>
+          <label class="btn gf-file">Open deck file<input id="gfFile" type="file" accept=".json,.txt,application/json,text/plain" hidden></label>
+          <button class="btn" id="gfDraft" type="button" hidden>Use my Deck Builder deck</button>
+        </div>
+        <p class="gf-note" id="gfSay" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="gf-game" id="gfGame" hidden>
+      <div class="gf-bar" id="gfBar"></div>
+      <div class="gf-table" id="gfTable"></div>
+    </section>
+
+    <div class="gf-sheet" id="gfSheet" hidden>
+      <div class="gf-sheet-box" role="dialog" aria-modal="true" id="gfSheetBox"></div>
+    </div>
+
+    <footer class="card">
+      Recusant Crown · Solo Table · <a href="mailto:Magi.Grimm@recusantcrown.com">Magi.Grimm@recusantcrown.com</a> · <a href="https://x.com/MagiWolfgrimm" target="_blank" rel="noopener">X</a> · <a href="milestones.xml">RSS</a>
+      <p class="footer-license">
+        &copy; 2026 Magi Grimm. Recusant Crown stories, art, and game content are licensed under
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a>.
+        The Recusant Crown name and sigil are not covered by this <a href="license.html">license</a>.
+      </p>
+    </footer>
+
+  </div>
+
+  
+  <script src="assets/js/card-data.js?v=f3780773"></script>
+  <script src="assets/js/card-render.js?v=095a26c5"></script>
+  <script src="assets/js/deck-format.js?v=26e8467d"></script>
+  <script src="assets/js/starter-decks.js?v=8ad37faa"></script>
+  <script src="assets/js/goldfish.js?v=91539eb9"></script>
+  <script src="assets/js/brand.js?v=58a0f844"></script>
+</body>
+</html>

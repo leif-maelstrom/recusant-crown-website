@@ -215,7 +215,12 @@
   // their faction. Other faction cards take at least 1 of it, the rest in
   // it or in Essence. {Essence X} cards take any Clarity, except Essence
   // creatures and Overdrives (Essence only). Only cast creatures Bloom.
-  function isPure(card) { return card.kind === 'Entity' || /Overdrive/.test(card.type || ''); }
+  // Same rule as the cost symbol in card-render.js (Rules Bible V): creatures
+  // and Overdrives show the full faction circle; Fortifications are colored.
+  function isPure(card) {
+    if (card.kind === 'Entity' && !/^Fortification\b/.test(card.type || '')) return true;
+    return /\bOverdrive\b/.test(card.type || '');
+  }
   function isFlourish(card) { return /\bFlourish\b/.test((card.type || '') + ' ' + (card.text || '')); }
   function payPlan(s, card, x) {
     var pool = G.seats[s].res, need = typeof card.cost === 'number' ? card.cost : (x || 0);

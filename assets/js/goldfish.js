@@ -8,6 +8,14 @@
 //   - counters fall off when a card changes zones, except lane to lane (A24)
 //   - figments stop existing when they leave the battlefield
 //   - Recover readies everything a seat controls (VIII)
+//   - casting pays the cost by the Clarity rules (IV) and a cast creature
+//     Blooms, so it nets its Bloom minus its cost
+//   - Maneuver moves creatures you own from one lane to the back of another
+//   - Tales count chapters and loop; Quests remember their creature and
+//     fade if it leaves (the Bible's current lean on an open question)
+//
+// Cards can be dragged between zones with a mouse or a finger; dropping a
+// card from a hand onto the battlefield casts it.
 //
 // The game is plain JSON, saved to localStorage after every change, with an
 // in-memory undo history. Cards on the table are small thumbnails drawn one
@@ -177,15 +185,110 @@
     if (from) from.list.splice(from.list.indexOf(id), 1);
     var s = BATTLEFIELD[dest.z] || dest.z === 'anchor' ? (dest.s == null ? c.owner : dest.s) : c.owner;
     var laneToLane = from && from.z === 'lane' && dest.z === 'lane';
-    if (!laneToLane) { c.pc = 0; c.doom = 0; c.gen = 0; c.pitch = false; }
+    if (!laneToLane) { c.pc = 0; c.doom = 0; c.gen = 0; c.pitch = false; c.ch = 0; c.track = null; c.tg = null; }
+    if (!BATTLEFIELD[dest.z]) questsLose(id);
     if (!BATTLEFIELD[dest.z]) { c.ex = false; c.down = false; }
     if (c.fig && !BATTLEFIELD[dest.z]) { delete G.cards[id]; toast(c.fig.name + ' (figment) leaves the game.'); return; }
     var list = listFor(s, dest.z, dest.l);
     if (dest.z === 'bg') {   // one Battleground per side of a lane: the old one fades
       list.splice(0).forEach(function (old) { G.seats[G.cards[old].owner].fade.push(old); });
     }
-    if (dest.top) list.unshift(id); else list.push(id);
+    var at = dest.before ? list.indexOf(dest.before) : -1;
+    if (at >= 0) list.splice(at, 0, id); else if (dest.top) list.unshift(id); else list.push(id);
   }
+
+  // A Quest whose creature leaves the battlefield fades (Rules Bible XVII
+  // open question; the current lean).
+  function questsLose(id) {
+    Object.keys(G.cards).forEach(function (qid) {
+      var q = G.cards[qid];
+      if (q.track !== id) return;
+      q.track = null;
+      var w = locate(qid);
+      if (w && BATTLEFIELD[w.z]) { move(qid, { z: 'fade' }); toast(nameOf(qid) + ' fades: its creature left the battlefield.'); }
+    });
+  }
+
+  // ================= Casting =================
+  // Costs (Rules Bible IV): creatures and Overdrives take pure Clarity of
+  // their faction. Other faction cards take at least 1 of it, the rest in
+  // it or in Essence. {Essence X} cards take any Clarity, except Essence
+  // creatures and Overdrives (Essence only). Only cast creatures Bloom.
+  function isPure(card) { return card.kind === 'Entity' || /Overdrive/.test(card.type || ''); }
+  function isFlourish(card) { return /\bFlourish\b/.test((card.type || '') + ' ' + (card.text || '')); }
+  function payPlan(s, card, x) {
+    var pool = G.seats[s].res, need = typeof card.cost === 'number' ? card.cost : (x || 0);
+    var r = RES_OF[card.faction] || 'Essence', pay = {};
+    function take(k, n) {
+      var t = Math.max(0, Math.min(n, pool[k] - (pay[k] || 0)));
+      if (t) pay[k] = (pay[k] || 0) + t;
+      return n - t;
+    }
+    if (need > 0) {
+      if (isPure(card)) need = take(r, need);
+      else if (r === 'Essence') { need = take('Essence', need); RES.forEach(function (k) { need = take(k, need); }); }
+      else if (pool[r] < 1) return { ok: false, pay: {}, why: 'it needs at least 1 ' + r };
+      else { need = take(r, need); need = take('Essence', need); }
+    }
+    return { ok: need === 0, pay: pay, why: need ? 'short by ' + need : '' };
+  }
+  function payText(plan) {
+    var k = Object.keys(plan.pay);
+    return k.length ? k.map(function (r) { return plan.pay[r] + ' ' + r; }).join(' + ') : 'nothing';
+  }
+  function payAny(s, n) {
+    var pool = G.seats[s].res, left = n;
+    if (RES.reduce(function (t, k) { return t + pool[k]; }, 0) < n) return false;
+    ['Essence'].concat(RES).forEach(function (k) { var t = Math.min(left, pool[k]); pool[k] -= t; left -= t; });
+    return left === 0;
+  }
+  function useAction(s) { if (G.active === s) G.acted = (G.acted || 0) + 1; }
+
+  function castCard(id, dest) {
+    var c = G.cards[id], card = info(id);
+    if (!card) { act(function () { move(id, dest); }); return true; }
+    var s = c.owner, x = 0;
+    if (typeof card.cost !== 'number') {
+      x = parseInt(window.prompt('Choose X for ' + card.name + ':', '1'), 10);
+      if (isNaN(x) || x < 0) return false;
+    }
+    var plan = payPlan(s, card, x);
+    if (!plan.ok) { toast("Can't pay for " + card.name + ': ' + plan.why + '. Use Put into play to place it free.'); return false; }
+    act(function () {
+      var pool = G.seats[s].res, bits = [];
+      Object.keys(plan.pay).forEach(function (k) { pool[k] -= plan.pay[k]; });
+      if (Object.keys(plan.pay).length) bits.push('paid ' + payText(plan));
+      if (card.kind === 'Entity' && card.bloom) { pool[RES_OF[card.faction]] += card.bloom; bits.push('Bloomed +' + card.bloom + ' ' + RES_OF[card.faction]); }
+      move(id, dest);
+      if (!isFlourish(card)) useAction(s);
+      if (/\bTale\b/.test(card.type)) c.ch = 0;
+      toast(card.name + ' is cast' + (bits.length ? ': ' + bits.join(', ') : '') + '.');
+    });
+    afterCast(id);
+    return true;
+  }
+  function needsPick(card) { return /\btargets?\b|\bchoose\b|\bchosen\b/i.test(card.text || '') || /\bQuest\b/.test(card.type || ''); }
+  function afterCast(id) {
+    var card = info(id);
+    if (card && G.cards[id] && needsPick(card)) startPick(id);
+  }
+
+  // ---- Tales and Quests ----
+  function chapters(card) {
+    var out = [];
+    (card.text || '').split('\n').forEach(function (line) { var m = line.match(/^(\d+)\.\s*(.*)$/); if (m) out.push(m[2]); });
+    return out;
+  }
+  function textLine(card, re) {
+    var hit = null;
+    (card.text || '').split('\n').forEach(function (line) { if (!hit && re.test(line)) hit = line; });
+    return hit;
+  }
+  function roleOf(card) {
+    var m = (card.text || '').match(/gains the (\w+) Role/) || (card.text || '').match(/It's also an? (\w+)/);
+    return m ? m[1] : 'Quest';
+  }
+  var ORD = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'];
 
   function cycle(s) {
     var seat = G.seats[s];
@@ -240,7 +343,7 @@
   }
 
   // ================= Rendering =================
-  var shownNums = {};
+  var shownNums = {}, questOf = {}, picking = null;
   function cardHtml(id, opts) {
     var c = G.cards[id]; opts = opts || {};
     var cls = 'gf-card' + (c.ex ? ' gf-ex' : '') + (c.fig ? ' gf-figcard' : '') + (opts.big ? ' gf-big' : '');
@@ -257,6 +360,11 @@
     if (c.doom) chips += '<span class="gf-chip gf-doom">Doom ' + c.doom + '</span>';
     if (c.gen) chips += '<span class="gf-chip">&#9679; ' + c.gen + '</span>';
     if (c.pitch) chips += '<span class="gf-chip gf-pitch">Pitch</span>';
+    var card = info(id);
+    if (card && /\bTale\b/.test(card.type)) chips += '<span class="gf-chip gf-tale">Ch ' + (c.ch || 0) + '/' + chapters(card).length + '</span>';
+    if (questOf[id]) chips += '<span class="gf-chip gf-role">' + esc(questOf[id]) + '</span>';
+    if (picking && picking.ids.indexOf(id) >= 0) cls += ' gf-picked';
+    if (picking && picking.id === id) cls += ' gf-picking';
     return '<button type="button" class="' + cls + '" data-id="' + id + '" title="' + esc(c.down ? 'Face-down card' : nameOf(id)) + '">' + face + chips + '</button>';
   }
   function pile(s, z, label) {
@@ -283,6 +391,7 @@
       stepper(s, 'majesty', 'Majesty', seat.majesty, 'gf-maj') + stepper(s, 'madness', 'Madness', seat.madness) +
       RES.map(function (r) { return stepper(s, 'res.' + r, r, seat.res[r], 'gf-r-' + r); }).join('') +
       '<button type="button" class="gf-mini" data-recover="' + s + '">Recover</button>' +
+      '<button type="button" class="gf-mini" data-maneuver="' + s + '">Maneuver</button>' +
       '<button type="button" class="gf-mini" data-figment="' + s + '">Make figment</button></div>';
     var piles = '<div class="gf-piles">' + pile(s, 'dream', 'Dream') + pile(s, 'fade', 'Fade') + pile(s, 'obl', 'Oblivion') + '</div>';
     var zones = '<div class="gf-zones">' +
@@ -298,14 +407,17 @@
         (ln.anchors.length ? '' : '<span class="gf-dim">No anchors</span>') + '</div></div>';
     }).join('') + '</div>';
     var hand = near
-      ? '<div class="gf-hand' + (seat.hand.length > handSize(s) ? ' gf-over' : '') + '"><h4>Hand ' + seat.hand.length + ' / ' + handSize(s) + '</h4><div class="gf-row-cards">' + seat.hand.map(function (id) { return cardHtml(id, { big: true, noStats: true }); }).join('') + '</div></div>'
-      : '<div class="gf-hand gf-hidden-hand"><h4>Hand ' + seat.hand.length + ' / ' + handSize(s) + '</h4><div class="gf-row-cards">' + seat.hand.map(function () { return '<span class="gf-card gf-small-back"><div class="gf-back"></div></span>'; }).join('') + '</div></div>';
+      ? '<div class="gf-hand' + (seat.hand.length > handSize(s) ? ' gf-over' : '') + '" data-zone="hand" data-seat="' + s + '"><h4>Hand ' + seat.hand.length + ' / ' + handSize(s) + '</h4><div class="gf-row-cards">' + seat.hand.map(function (id) { return cardHtml(id, { big: true, noStats: true }); }).join('') + '</div></div>'
+      : '<div class="gf-hand gf-hidden-hand" data-zone="hand" data-seat="' + s + '"><h4>Hand ' + seat.hand.length + ' / ' + handSize(s) + '</h4><div class="gf-row-cards">' + seat.hand.map(function () { return '<span class="gf-card gf-small-back"><div class="gf-back"></div></span>'; }).join('') + '</div></div>';
     return '<div class="gf-seat ' + (near ? 'gf-near' : 'gf-far') + '">' + (near ? lanes + zones + status + hand : hand + status + zones + lanes) + '</div>';
   }
 
   function render() {
     if (!G) return;
-    shownNums = {};
+    shownNums = {}; questOf = {};
+    G.seats.forEach(function (seat) {
+      seat.spell.forEach(function (qid) { var q = G.cards[qid]; if (q.track && info(qid)) questOf[q.track] = roleOf(info(qid)); });
+    });
     var far = 1 - G.view;
     $('gfBar').innerHTML =
       '<span class="gf-turnno">Turn ' + G.turn + '</span>' +
@@ -313,7 +425,10 @@
       '<button type="button" class="btn" data-bar="spin">Spin table</button>' +
       '<button type="button" class="btn" data-bar="undo"' + (undo.length ? '' : ' disabled') + '>Undo</button>' +
       '<label class="gf-check"><input type="checkbox" data-bar="auto"' + (G.autoSpin ? ' checked' : '') + '> Spin at end of turn</label>' +
-      '<button type="button" class="btn" data-bar="quit">New game</button>';
+      '<span class="gf-acts' + ((G.acted || 0) > 1 ? ' gf-bad' : '') + '" title="One action a turn; Flourishes and card instructions are free">' + esc(G.seats[G.active].name) + ': ' + (G.acted ? (G.acted > 1 ? G.acted + ' actions used' : 'action used') : 'action free') + '</span>' +
+      '<button type="button" class="btn" data-bar="quit">New game</button>' +
+      (picking ? '<div class="gf-pickbar"><b>' + esc(nameOf(picking.id)) + ':</b> ' + esc(picking.prompt) + ' <span class="gf-dim">' + esc(picking.ids.map(nameOf).join(', ') || 'nothing picked yet') + '</span> ' +
+        '<button type="button" class="gf-mini" data-bar="pickdone">Done</button><button type="button" class="gf-mini" data-bar="pickskip">Skip</button></div>' : '');
     $('gfTable').innerHTML = seatHtml(far, false) + '<div class="gf-mid"><span>' + esc(G.seats[G.view].name) + ' is sitting here</span></div>' + seatHtml(G.view, true);
     paintImages($('gfTable'));
     prune(shownNums);
@@ -357,18 +472,43 @@
       var g = btn(c.ex ? 'Ready' : 'Exhaust', 'ex');
       if (isCreature(id)) g += btn('+1 power', 'pc', ' data-d="1"') + btn('&minus;1 power', 'pc', ' data-d="-1"') + btn('Doom +', 'doom', ' data-d="1"') + btn('Doom &minus;', 'doom', ' data-d="-1"') + btn(c.pitch ? 'Remove Pitch' : 'Pitch token', 'pitch');
       g += btn('Counter +', 'gen', ' data-d="1"') + btn('Counter &minus;', 'gen', ' data-d="-1"');
-      if (card && card.bloom) g += btn('Bloom (+' + card.bloom + ' ' + RES_OF[card.faction] + ')', 'bloom');
+      if (card && card.bloom) g += btn('Bloom again (+' + card.bloom + ' ' + RES_OF[card.faction] + ')', 'bloom');
+      if (card && /^Spell\b/.test(card.type || '')) g += btn('Resolved: to Fade', 'to', ' data-z="fade"');
+      if (card && needsPick(card)) g += btn('Pick targets', 'pick');
       g += btn(c.down ? 'Turn face up' : 'Turn face down', 'down');
       groups.push(['On the table', g]);
+      if (card && /\bTale\b/.test(card.type)) {
+        var chs = chapters(card), end = textLine(card, /^Ending/);
+        groups.push(['Tale: chapter ' + (c.ch || 0) + ' of ' + chs.length, btn('Groove: advance a chapter', 'chapter') + (end ? btn('Pay the Ending', 'ending') : '') +
+          '<p class="gf-dim gf-full">' + chs.map(function (t, i) { return (i + 1 === c.ch ? '<b>' : '') + (i + 1) + '. ' + esc(t) + (i + 1 === c.ch ? '</b>' : ''); }).join('<br>') + (end ? '<br>' + esc(end) : '') + '</p>']);
+      }
+      if (card && /\bQuest\b/.test(card.type)) {
+        var reward = textLine(card, /^Reward/), each = textLine(card, /deed:/i);
+        groups.push(['Quest: ' + (c.track && G.cards[c.track] ? 'tracking ' + esc(nameOf(c.track)) : 'no creature chosen') + ' &middot; ' + (c.gen || 0) + ' deeds',
+          btn(c.track ? 'Change its creature' : 'Choose its creature', 'pick') + btn('Deed done (+1)', 'deed') + (reward ? btn('Claim the reward', 'reward') : '') +
+          '<p class="gf-dim gf-full">' + esc(each || '') + (reward ? '<br>' + esc(reward) : '') + '</p>']);
+      }
+      if (c.tg && c.tg.length) groups.push(['Picked', '<p class="gf-dim gf-full">' + esc(c.tg.filter(function (t) { return G.cards[t]; }).map(nameOf).join(', ')) + '</p>']);
       if (where.z === 'lane') groups.push(['In this lane', btn('Toward the front', 'shift', ' data-d="-1"') + btn('Toward the back', 'shift', ' data-d="1"')]);
     }
-    if (where.z === 'hand' && card && card.bloom) groups.push(['Cast', btn('Gain Bloom (+' + card.bloom + ' ' + RES_OF[card.faction] + ')', 'bloom')]);
+    if (where.z === 'hand' && card) {
+      var plan = payPlan(c.owner, card, 0), cv = '';
+      var how = typeof card.cost !== 'number' ? 'cost X (you choose)' : plan.ok ? 'pays ' + payText(plan) : "can't pay: " + plan.why;
+      if (card.kind === 'Entity' && card.bloom) how += ', Blooms +' + card.bloom + ' ' + RES_OF[card.faction];
+      if (!isFlourish(card)) how += ', uses the action'; else how += ', Flourish: no action';
+      [0, 1, 2].forEach(function (l) { cv += btn('Lane ' + (l + 1), 'cast', ' data-z="lane" data-s="' + mine + '" data-l="' + l + '"'); });
+      [0, 1, 2].forEach(function (l) { cv += btn('Lane ' + (l + 1) + ' front', 'cast', ' data-z="lane" data-s="' + mine + '" data-l="' + l + '" data-top="1"'); });
+      cv += btn('Spell zone', 'cast', ' data-z="spell" data-s="' + mine + '"') + btn('Reserve', 'cast', ' data-z="reserve" data-s="' + mine + '"');
+      if (/Battleground/.test(card.type || '')) [0, 1, 2].forEach(function (l) { cv += btn('Battleground ' + (l + 1), 'cast', ' data-z="bg" data-s="' + mine + '" data-l="' + l + '"'); });
+      if (/Rival/.test(card.type || '')) [0, 1, 2].forEach(function (l) { cv += btn('Their lane ' + (l + 1), 'cast', ' data-z="lane" data-s="' + other + '" data-l="' + l + '"'); });
+      groups.push(['Cast (' + how + ')', cv]);
+    }
     var mv = '';
     [0, 1, 2].forEach(function (l) { mv += btn('Lane ' + (l + 1), 'to', ' data-z="lane" data-s="' + mine + '" data-l="' + l + '"'); });
     [0, 1, 2].forEach(function (l) { mv += btn('Lane ' + (l + 1) + ' front', 'to', ' data-z="lane" data-s="' + mine + '" data-l="' + l + '" data-top="1"'); });
     mv += btn('Spell zone', 'to', ' data-z="spell" data-s="' + mine + '"') + btn('Reserve', 'to', ' data-z="reserve" data-s="' + mine + '"');
     if (card && /Battleground/.test(card.type || '')) [0, 1, 2].forEach(function (l) { mv += btn('Battleground ' + (l + 1), 'to', ' data-z="bg" data-s="' + mine + '" data-l="' + l + '"'); });
-    groups.push([where.z === 'hand' ? 'Play to (' + esc(G.seats[mine].name) + ')' : 'Move to', mv]);
+    groups.push([where.z === 'hand' ? 'Put into play free (no cost, no Bloom)' : 'Move to', mv]);
     var opp = '';
     [0, 1, 2].forEach(function (l) { opp += btn('Their lane ' + (l + 1), 'to', ' data-z="lane" data-s="' + other + '" data-l="' + l + '"'); });
     opp += btn('Their spell zone', 'to', ' data-z="spell" data-s="' + other + '"') + btn('Their Reserve', 'to', ' data-z="reserve" data-s="' + other + '"');
@@ -397,6 +537,11 @@
   function cardAction(id, b) {
     var c = G.cards[id], a = b.dataset.act, d = +b.dataset.d || 0;
     if (a === 'peek') { cardSheet(id, true); return; }
+    if (a === 'cast') {
+      if (castCard(id, { z: b.dataset.z, s: +b.dataset.s, l: b.dataset.l == null ? null : +b.dataset.l, top: !!b.dataset.top })) closeSheet();
+      return;
+    }
+    if (a === 'pick') { closeSheet(); startPick(id); return; }
     act(function () {
       var w = locate(id);
       if (a === 'ex') c.ex = !c.ex;
@@ -406,7 +551,25 @@
       else if (a === 'pitch') c.pitch = !c.pitch;
       else if (a === 'down') c.down = !c.down;
       else if (a === 'bloom') { var card = info(id); G.seats[w.s === c.owner || !BATTLEFIELD[w.z] ? c.owner : w.s].res[RES_OF[card.faction]] += card.bloom; toast(card.name + ' Blooms: +' + card.bloom + ' ' + RES_OF[card.faction] + '.'); }
-      else if (a === 'shift') {
+      else if (a === 'chapter') {
+        var chs = chapters(info(id));
+        if (chs.length) {
+          c.ch = (c.ch || 0) % chs.length + 1;
+          toast(nameOf(id) + ', chapter ' + c.ch + ': ' + chs[c.ch - 1] + (c.ch === chs.length ? ' (Last chapter: the Ending can be paid.)' : ''));
+        }
+      } else if (a === 'ending') {
+        var card2 = info(id), end = textLine(card2, /^Ending/) || '', m = end.match(/\{Essence (\d+)\}/);
+        if (m && !payAny(c.owner, +m[1])) { toast("Can't pay " + m[1] + ' for the Ending.'); return; }
+        if (/your action/i.test(end)) useAction(c.owner);
+        move(id, { z: /Obliterate this Tale/i.test(end) ? 'obl' : 'fade' });
+        toast(card2.name + ' ends: ' + end.replace(/^Ending\s*[—-]\s*[^:]*:\s*/, ''));
+      } else if (a === 'deed') {
+        c.gen = (c.gen || 0) + 1;
+        var qc = info(id), each = textLine(qc, /^Each deed:/i), nth = textLine(qc, new RegExp('^' + (ORD[c.gen - 1] || 'none') + ' deed:', 'i'));
+        toast(nameOf(id) + ': deed ' + c.gen + '. ' + [each, nth].filter(Boolean).join(' '));
+      } else if (a === 'reward') {
+        toast(nameOf(id) + ': ' + textLine(info(id), /^Reward/));
+      } else if (a === 'shift') {
         var i = w.list.indexOf(id), j = i + d;
         if (j >= 0 && j < w.list.length) { w.list[i] = w.list[j]; w.list[j] = id; }
       } else if (a === 'break') {
@@ -418,7 +581,7 @@
         move(id, { z: b.dataset.z, s: b.dataset.s == null ? null : +b.dataset.s, l: b.dataset.l == null ? null : +b.dataset.l, top: !!b.dataset.top });
       }
     });
-    if (G.cards[id] && (a !== 'to' && a !== 'break')) cardSheet(id, a === 'down' ? false : undefined);
+    if (G.cards[id] && (a !== 'to' && a !== 'break' && a !== 'ending')) cardSheet(id, a === 'down' ? false : undefined);
     else closeSheet();
   }
 
@@ -447,6 +610,7 @@
       var seat = G.seats[s];
       if (a === 'draw') draw(s);
       else if (a === 'meditate') {
+        useAction(s);
         if (seat.hand.length >= handSize(s) && !seat.madness) toast('Hand is already full.');
         while (seat.hand.length < handSize(s) && draw(s, true)) { /* refill */ }
       } else if (a === 'mill') { if (seat.dream.length) seat.fade.push(seat.dream.shift()); }
@@ -496,6 +660,14 @@
 
   $('gfTable').addEventListener('click', function (e) {
     var t;
+    if (picking && (t = e.target.closest('.gf-card[data-id]'))) {
+      var pid = t.dataset.id, i = picking.ids.indexOf(pid);
+      if (pid !== picking.id) { if (i >= 0) picking.ids.splice(i, 1); else picking.ids.push(pid); }
+      if (picking.quest) picking.ids = picking.ids.slice(-1);
+      render();
+      return;
+    }
+    if ((t = e.target.closest('[data-maneuver]'))) { maneuverSheet(+t.dataset.maneuver); return; }
     if ((t = e.target.closest('[data-step]'))) {
       var s = +t.dataset.seat, k = t.dataset.step, d = +t.dataset.d;
       act(function () {
@@ -513,6 +685,7 @@
         var all = seat.spell.concat(seat.reserve);
         seat.lanes.forEach(function (ln) { all = all.concat(ln.cards, ln.bg); });
         all.forEach(function (id) { G.cards[id].ex = false; });
+        useAction(rs);
         toast(seat.name + ' recovers: everything is ready.');
       });
       return;
@@ -545,10 +718,11 @@
     var a = t.dataset.bar;
     if (a === 'spin') spin();
     else if (a === 'undo') { if (undo.length) { G = JSON.parse(undo.pop()); commit(); } }
+    else if (a === 'pickdone' || a === 'pickskip') { finishPick(a === 'pickdone'); }
     else if (a === 'end') {
       var s = G.seats[G.active];
       if (s.hand.length > handSize(G.active)) toast(s.name + ' holds ' + s.hand.length + ' cards: discard down to ' + handSize(G.active) + '.');
-      act(function () { G.active = 1 - G.active; G.turn += 1; });
+      act(function () { G.active = 1 - G.active; G.turn += 1; G.acted = 0; });
       if (G.autoSpin && G.view !== G.active) spin();
     } else if (a === 'quit') {
       if (!window.confirm('Leave this game? It stays saved until you start a new one.')) return;
@@ -558,6 +732,127 @@
   $('gfBar').addEventListener('change', function (e) {
     if (e.target.dataset.bar === 'auto') { G.autoSpin = e.target.checked; store(GAME_KEY, G); }
   });
+
+  // ---- Picking targets and choices ----
+  // No card logic: it only records what you picked (shown on the card's
+  // sheet), and for a Quest, which creature it tracks.
+  function startPick(id) {
+    var card = info(id), quest = card && /\bQuest\b/.test(card.type);
+    picking = { id: id, ids: [], quest: quest,
+      prompt: quest ? 'tap the creature this Quest is for, then Done.' : 'tap its targets or choices on the table, then Done. (' + (card ? card.text.split('\n')[0] : '') + ')' };
+    render();
+    $('gfBar').scrollIntoView({ block: 'nearest' });
+  }
+  function finishPick(keep) {
+    var p = picking; picking = null;
+    if (!keep || !G.cards[p.id]) { render(); return; }
+    act(function () {
+      var c = G.cards[p.id];
+      c.tg = p.ids.slice();
+      if (p.quest) {
+        c.track = p.ids[0] || null;
+        toast(nameOf(p.id) + (c.track ? ' follows ' + nameOf(c.track) + ', now a ' + roleOf(info(p.id)) + '.' : ': no creature picked.'));
+      } else if (p.ids.length) toast(nameOf(p.id) + ' picks ' + p.ids.map(nameOf).join(', ') + '.');
+    });
+  }
+
+  // ---- Maneuver (Rules Bible VIII): any number of creatures you own,
+  // from one lane to one other lane, to the back in the order you pick.
+  function maneuverSheet(s) {
+    openSheet('<div class="gf-sheet-body gf-wide"><h3>' + esc(G.seats[s].name) + ': Maneuver</h3>' +
+      '<p class="gf-dim">Move any number of creatures you own from one lane to one other lane. They go to the back of the new lane, in the order you tick them. This is your action.</p>' +
+      '<form id="gfManForm" class="gf-form"><label>From <select name="from"><option value="0">Lane 1</option><option value="1">Lane 2</option><option value="2">Lane 3</option></select></label>' +
+      '<label>To <select name="to"><option value="1">Lane 2</option><option value="0">Lane 1</option><option value="2">Lane 3</option></select></label>' +
+      '<div class="gf-full gf-mlist" id="gfManList"></div><button class="btn" type="submit">Maneuver</button></form></div>');
+    var f = $('gfManForm'), order = [];
+    function list() {
+      order = [];
+      var ids = G.seats[s].lanes[+f.from.value].cards.filter(function (id) { return G.cards[id].owner === s && isCreature(id); });
+      $('gfManList').innerHTML = ids.length ? ids.map(function (id) {
+        return '<label class="gf-tick"><input type="checkbox" value="' + id + '"> ' + esc(nameOf(id)) + ' <small class="gf-dim">(' + power(id) + ')</small></label>';
+      }).join('') : '<span class="gf-dim">No creatures you own in that lane.</span>';
+    }
+    f.from.addEventListener('change', list);
+    $('gfManList').addEventListener('change', function (e) {
+      var v = e.target.value, i = order.indexOf(v);
+      if (e.target.checked && i < 0) order.push(v); else if (!e.target.checked && i >= 0) order.splice(i, 1);
+    });
+    list();
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var to = +f.to.value;
+      if (to === +f.from.value) { toast('Pick two different lanes.'); return; }
+      if (!order.length) { toast('Tick at least one creature.'); return; }
+      act(function () {
+        order.forEach(function (id) { move(id, { z: 'lane', s: s, l: to }); });
+        useAction(s);
+        toast(G.seats[s].name + ' maneuvers ' + order.length + ' to lane ' + (to + 1) + '.');
+      });
+      closeSheet();
+    });
+  }
+
+  // ---- Dragging ----
+  // Pointer events, so it works with a mouse, a pen or a finger. A drop on
+  // a battlefield zone from a hand casts the card; anything else moves it.
+  var drag = null, eatClick = false;
+  function dropTarget(x, y) {
+    var el = document.elementFromPoint(x, y);
+    if (!el || !$('gfTable').contains(el)) return null;
+    var p = el.closest('[data-pile]');
+    if (p) return { z: p.dataset.pile, s: +p.dataset.seat, top: p.dataset.pile === 'dream', el: p };
+    var z = el.closest('[data-zone]');
+    if (!z) return null;
+    var t = { z: z.dataset.zone, s: +z.dataset.seat, l: z.dataset.lane == null ? null : +z.dataset.lane, el: z };
+    var onCard = el.closest('.gf-lane-cards .gf-card[data-id]');
+    if (onCard && t.z === 'lane') t.before = onCard.dataset.id;
+    return t;
+  }
+  $('gfTable').addEventListener('pointerdown', function (e) {
+    var el = e.target.closest('.gf-card[data-id]');
+    if (!el || picking || e.button > 0 || el.classList.contains('gf-anchor')) return;
+    drag = { id: el.dataset.id, el: el, x: e.clientX, y: e.clientY, pid: e.pointerId, on: false };
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (dx * dx + dy * dy < 64) return;
+      drag.on = true;
+      var r = drag.el.getBoundingClientRect();
+      drag.ghost = drag.el.cloneNode(true);
+      drag.ghost.classList.add('gf-ghost');
+      drag.ghost.style.width = r.width + 'px';
+      drag.ox = drag.x - r.left; drag.oy = drag.y - r.top;
+      document.body.appendChild(drag.ghost);
+      drag.el.classList.add('gf-dragging');
+    }
+    e.preventDefault();
+    drag.ghost.style.transform = 'translate(' + (e.clientX - drag.ox) + 'px,' + (e.clientY - drag.oy) + 'px)';
+    var t = dropTarget(e.clientX, e.clientY), hot = t && t.el;
+    if (drag.hot !== hot) { if (drag.hot) drag.hot.classList.remove('gf-hot'); if (hot) hot.classList.add('gf-hot'); drag.hot = hot; }
+  }, { passive: false });
+  function endDrag(e, drop) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    var d = drag; drag = null;
+    if (!d.on) return;
+    eatClick = true; setTimeout(function () { eatClick = false; }, 0);
+    d.ghost.remove(); d.el.classList.remove('gf-dragging');
+    if (d.hot) d.hot.classList.remove('gf-hot');
+    if (!drop || !G.cards[d.id]) return;
+    var t = dropTarget(e.clientX, e.clientY);
+    if (!t) return;
+    var from = locate(d.id);
+    if (!from) return;
+    var dest = { z: t.z, s: t.s, l: t.l, top: t.top, before: t.before };
+    if (t.z === 'hand' || t.z === 'dream' || t.z === 'fade' || t.z === 'obl') dest.s = null;
+    if (from.z === t.z && from.s === t.s && from.l === t.l && !t.before) return;
+    if (from.z === 'hand' && BATTLEFIELD[t.z] && !G.cards[d.id].fig) castCard(d.id, dest);
+    else act(function () { move(d.id, dest); });
+  }
+  document.addEventListener('pointerup', function (e) { endDrag(e, true); });
+  document.addEventListener('pointercancel', function (e) { endDrag(e, false); });
+  $('gfTable').addEventListener('click', function (e) { if (eatClick) { e.stopPropagation(); e.preventDefault(); eatClick = false; } }, true);
 
   function toast(msg) {
     var el = $('gfToast');

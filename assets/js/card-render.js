@@ -209,6 +209,13 @@
   function slug(name) { return name.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   function pad(n) { return ('000' + n).slice(-4); }
   function artPath(card) { return 'assets/card-art/' + pad(card.number) + '-' + slug(card.name) + '.jpg'; }
+  // The address the art is loaded from: artPath plus the file's version tag
+  // from art-versions.js (written by tools/stamp-versions.py), so replaced
+  // art is never shown from a browser or CDN cache.
+  function artUrl(card) {
+    var v = window.RC_ART_V && window.RC_ART_V[pad(card.number) + '-' + slug(card.name)];
+    return artPath(card) + (v ? '?v=' + v : '');
+  }
 
   // ---- Drawing helpers ----
   function cover(ctx, img, x, y, w, h) {
@@ -655,7 +662,7 @@
       load('assets/card-bg/' + BG[multi ? 'Essence' : card.faction] + '.jpg'),
       // artSrc: the editor's unsaved upload. A card without art yet
       // (art: false) gets a plain art window instead.
-      card.artSrc || card.art !== false ? load(card.artSrc || artPath(card)) : null,
+      card.artSrc || card.art !== false ? load(card.artSrc || artUrl(card)) : null,
       Promise.all(icons),
       fonts(),
       Promise.all(inline.map(glyph))

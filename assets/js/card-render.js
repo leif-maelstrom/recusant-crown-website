@@ -545,12 +545,12 @@
         // boxes than a faction's own circle, so they're drawn larger to match.
         var key = keys[p.charCodeAt(0) - PUA], img = glyphs[key], stat = /^(power|bounty|shard|cross|num \w+) /.exec(key);
         var a = advance(g, p), d = key === 'essence' ? g * 1.25 : stat && stat[1] === 'cross' ? g * 1.45 : /^orbit/.test(key) ? g * 1.1 :
-          stat ? (stat[1] === 'power' ? g * 1.45 : g * 1.3) : g;
+          stat ? (stat[1] === 'power' ? g * 1.45 : stat[1] === 'shard' ? g * 1.1 : g * 1.3) : g;
         var cy = y - g * 0.8 + g / 2;
         if (img) ctx.drawImage(img, x + (a - d) / 2, cy - d / 2, d, d);
         if (stat) {
           var font = ctx.font, fill = ctx.fillStyle, n = key.slice(stat[0].length);
-          number(ctx, n, x + a / 2, cy, Math.round(g * (stat[1] === 'power' ? (n.length > 1 ? 0.5 : 0.62) : (n.length > 1 ? 0.6 : 0.75))),
+          number(ctx, n, x + a / 2, cy, Math.round(g * (stat[1] === 'power' ? (n.length > 1 ? 0.5 : 0.62) : stat[1] === 'shard' ? (n.length > 1 ? 0.45 : 0.6) : (n.length > 1 ? 0.6 : 0.75))),
             stat[1] === 'power' || stat[1] === 'shard' || stat[1] === 'num Light');
           ctx.font = font; ctx.textAlign = 'left'; ctx.fillStyle = fill;
         }

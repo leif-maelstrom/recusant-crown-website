@@ -4,3 +4,4 @@
 # Enable once per clone with:  git config core.hooksPath .githooks
 python3 tools/stamp-versions.py >/dev/null || exit 1
 git add -u -- '*.html'
+git add -- assets/js/art-versions.js

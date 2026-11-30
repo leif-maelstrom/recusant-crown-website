@@ -185,6 +185,7 @@
     if (from) from.list.splice(from.list.indexOf(id), 1);
     var s = BATTLEFIELD[dest.z] || dest.z === 'anchor' ? (dest.s == null ? c.owner : dest.s) : c.owner;
     var laneToLane = from && from.z === 'lane' && dest.z === 'lane';
+    if (!(from && from.z === 'lane' && dest.z === 'lane')) c.shat = false;
     if (!laneToLane) { c.pc = 0; c.doom = 0; c.gen = 0; c.pitch = false; c.ch = 0; c.track = null; c.tg = null; }
     if (!BATTLEFIELD[dest.z]) questsLose(id);
     if (!BATTLEFIELD[dest.z]) { c.ex = false; c.down = false; }
@@ -343,7 +344,7 @@
   }
 
   // ================= Rendering =================
-  var shownNums = {}, questOf = {}, picking = null;
+  var shownNums = {}, questOf = {}, picking = null, push = null;
   function cardHtml(id, opts) {
     var c = G.cards[id]; opts = opts || {};
     var cls = 'gf-card' + (c.ex ? ' gf-ex' : '') + (c.fig ? ' gf-figcard' : '') + (opts.big ? ' gf-big' : '');
@@ -357,6 +358,7 @@
     }
     var chips = '';
     if (isCreature(id) && (c.pc || c.fig) && !opts.noStats) chips += '<span class="gf-pow' + (c.pc > 0 ? ' up' : c.pc < 0 ? ' down' : '') + '">' + power(id) + '</span>';
+    if (c.shat) chips += '<span class="gf-chip gf-shat">Shattered</span>';
     if (c.doom) chips += '<span class="gf-chip gf-doom">Doom ' + c.doom + '</span>';
     if (c.gen) chips += '<span class="gf-chip">&#9679; ' + c.gen + '</span>';
     if (c.pitch) chips += '<span class="gf-chip gf-pitch">Pitch</span>';
@@ -400,7 +402,8 @@
     var lanes = '<div class="gf-lanes">' + lanesOrder.map(function (l) {
       var ln = seat.lanes[l];
       return '<div class="gf-lane" data-zone="lane" data-seat="' + s + '" data-lane="' + l + '">' +
-        '<h4>Lane ' + (l + 1) + ' <span class="gf-total" title="Power from ready creatures">' + laneTotal(s, l) + ' power</span></h4>' +
+        '<h4>Lane ' + (l + 1) + ' <span class="gf-total" title="Power from ready creatures">' + laneTotal(s, l) + ' power</span>' +
+        (s === G.active && !push ? ' <button type="button" class="gf-mini gf-pushbtn" data-push="' + l + '">Push</button>' : '') + '</h4>' +
         '<div class="gf-lane-cards">' + ln.cards.map(function (id) { return cardHtml(id); }).join('') + '</div>' +
         (ln.bg.length ? '<div class="gf-bg">' + ln.bg.map(function (id) { return cardHtml(id); }).join('') + '</div>' : '') +
         '<div class="gf-anchors">' + ln.anchors.map(function (id) { return '<button type="button" class="gf-card gf-anchor" data-id="' + id + '" title="Dream Anchor"><div class="gf-back"></div></button>'; }).join('') +
@@ -429,6 +432,7 @@
       '<button type="button" class="btn" data-bar="quit">New game</button>' +
       (picking ? '<div class="gf-pickbar"><b>' + esc(nameOf(picking.id)) + ':</b> ' + esc(picking.prompt) + ' <span class="gf-dim">' + esc(picking.ids.map(nameOf).join(', ') || 'nothing picked yet') + '</span> ' +
         '<button type="button" class="gf-mini" data-bar="pickdone">Done</button><button type="button" class="gf-mini" data-bar="pickskip">Skip</button></div>' : '');
+    renderPush();
     $('gfTable').innerHTML = seatHtml(far, false) + '<div class="gf-mid"><span>' + esc(G.seats[G.view].name) + ' is sitting here</span></div>' + seatHtml(G.view, true);
     paintImages($('gfTable'));
     prune(shownNums);
@@ -667,6 +671,7 @@
       render();
       return;
     }
+    if ((t = e.target.closest('[data-push]'))) { startPush(G.active, +t.dataset.push); return; }
     if ((t = e.target.closest('[data-maneuver]'))) { maneuverSheet(+t.dataset.maneuver); return; }
     if ((t = e.target.closest('[data-step]'))) {
       var s = +t.dataset.seat, k = t.dataset.step, d = +t.dataset.d;
@@ -684,7 +689,7 @@
         var seat = G.seats[rs];
         var all = seat.spell.concat(seat.reserve);
         seat.lanes.forEach(function (ln) { all = all.concat(ln.cards, ln.bg); });
-        all.forEach(function (id) { G.cards[id].ex = false; });
+        all.forEach(function (id) { if (!G.cards[id].shat) G.cards[id].ex = false; });
         useAction(rs);
         toast(seat.name + ' recovers: everything is ready.');
       });
@@ -722,7 +727,19 @@
     else if (a === 'end') {
       var s = G.seats[G.active];
       if (s.hand.length > handSize(G.active)) toast(s.name + ' holds ' + s.hand.length + ' cards: discard down to ' + handSize(G.active) + '.');
-      act(function () { G.active = 1 - G.active; G.turn += 1; G.acted = 0; });
+      act(function () {
+        var gone = [];
+        Object.keys(G.cards).forEach(function (id) {
+          var c = G.cards[id];
+          if (!c.shat) return;
+          gone.push(nameOf(id));
+          var doomed = c.doom > 0;
+          c.shat = false;
+          move(id, { z: doomed ? 'obl' : 'fade' });
+        });
+        if (gone.length) toast('End of turn: ' + gone.join(', ') + ' fade.');
+        G.active = 1 - G.active; G.turn += 1; G.acted = 0;
+      });
       if (G.autoSpin && G.view !== G.active) spin();
     } else if (a === 'quit') {
       if (!window.confirm('Leave this game? It stays saved until you start a new one.')) return;
@@ -731,6 +748,146 @@
   });
   $('gfBar').addEventListener('change', function (e) {
     if (e.target.dataset.bar === 'auto') { G.autoSpin = e.target.checked; store(GAME_KEY, G); }
+  });
+
+  // ---- Push helper (Rules Bible IX) ----
+  // Walks the lane stack: Auras, then Vanguard, then Leaders and the rest
+  // front to back, alternating attacker first, then Rearguard. Each step
+  // shows the card's text; you resolve it by hand (the card sheet is a tap
+  // away) and the helper adds its power to its side's Push Damage pool, read
+  // at that moment so counters from earlier strikes count. Then damage is
+  // assigned (Heroic first, once per creature), creatures that take damage
+  // equal to their power shatter, Bounty is paid, and overflow breaks an
+  // anchor. The push sits in memory; Undo takes back the damage.
+  function laneIds(s, l) { return G.seats[s].lanes[l].cards.filter(function (id) { return isCreature(id); }); }
+  function has(id, word) { var card = info(id); return !!card && new RegExp('\\b' + word + '\\b').test(card.text || ''); }
+  function buildSteps(a, l) {
+    var d = 1 - a, A = laneIds(a, l), B = laneIds(d, l), steps = [];
+    function alt(xs, ys, phase) {
+      for (var i = 0; i < Math.max(xs.length, ys.length); i++) {
+        if (xs[i]) steps.push({ s: a, id: xs[i], phase: phase });
+        if (ys[i]) steps.push({ s: d, id: ys[i], phase: phase });
+      }
+    }
+    function pick(xs, w) { return xs.filter(function (id) { return has(id, w); }); }
+    alt(pick(A, 'Aura'), pick(B, 'Aura'), 'Aura');
+    alt(pick(A, 'Vanguard'), pick(B, 'Vanguard'), 'Vanguard');
+    var nat = function (xs) { return xs.filter(function (id) { return !has(id, 'Vanguard') && !has(id, 'Rearguard'); }); };
+    alt(nat(A), nat(B), 'Natural');
+    alt(pick(A, 'Rearguard'), pick(B, 'Rearguard'), 'Rearguard');
+    return steps;
+  }
+  function startPush(a, l) {
+    if (!laneIds(1 - a, l).length) { toast("Can't push a lane with no opposing creatures."); return; }
+    act(function () { useAction(a); });
+    push = { a: a, l: l, steps: buildSteps(a, l), i: 0, pool: [0, 0], log: ['Push on lane ' + (l + 1) + ' by ' + G.seats[a].name + '.'], stage: 'stack' };
+    render();
+  }
+  function pushStep(add) {
+    var st = push.steps[push.i];
+    if (st) {
+      var c = G.cards[st.id], w = c && locate(st.id), live = w && w.z === 'lane' && w.l === push.l;
+      var n = live && add && !c.ex && !c.pitch && !c.shat ? power(st.id) : 0;
+      push.pool[st.s] += n;
+      push.log.push(nameOf(st.id) + ' (' + st.phase + ')' + (live ? (n ? ' adds ' + n + '.' : ' adds nothing.') : ' is gone.'));
+      push.i++;
+    }
+    while (push.steps[push.i] && !G.cards[push.steps[push.i].id]) push.i++;
+    if (push.i >= push.steps.length) { push.stage = 'damage'; push.assign = autoAssign(); }
+    render();
+  }
+  // Each side's incoming pool: Heroic creatures take lethal first, then
+  // front to back, once each. Shown as editable numbers before applying.
+  function autoAssign() {
+    var out = {};
+    [push.a, 1 - push.a].forEach(function (s) {
+      var left = Math.max(0, push.pool[1 - s]);
+      var ids = laneIds(s, push.l).filter(function (id) { return !G.cards[id].shat; });
+      ids.sort(function (x, y) { return (has(y, 'Heroic') ? 1 : 0) - (has(x, 'Heroic') ? 1 : 0); });
+      ids.forEach(function (id) { var need = Math.max(0, power(id)), t = Math.min(left, need); out[id] = t; left -= t; });
+    });
+    return out;
+  }
+  function applyDamage() {
+    var p = push;
+    act(function () {
+      var log = [];
+      [p.a, 1 - p.a].forEach(function (s) {
+        var other = 1 - s, ids = laneIds(s, p.l).filter(function (id) { return !G.cards[id].shat; }), used = 0, broke = 0;
+        ids.forEach(function (id) {
+          var dmg = +p.assign[id] || 0; used += dmg;
+          if (dmg > 0 && dmg >= power(id)) {
+            var c = G.cards[id], card = info(id);
+            c.shat = true; c.ex = true; broke++;
+            var b = c.fig ? c.fig.bounty : card && card.bounty;
+            if (/Majesty/.test(String(b))) { G.seats[c.owner].majesty += 1; log.push(nameOf(id) + ' shatters; its Majesty goes to ' + G.seats[c.owner].name + '.'); }
+            else if (+b > 0) { var r = card && card.bountyFaction ? RES_OF[card.bountyFaction] : 'Essence'; G.seats[other].res[r] += +b; log.push(nameOf(id) + ' shatters; ' + G.seats[other].name + ' collects ' + b + ' ' + r + '.'); }
+            else log.push(nameOf(id) + ' shatters.');
+          }
+        });
+        var pool = Math.max(0, p.pool[other]), allGone = ids.length === broke;
+        if (allGone && pool - used > 0) {
+          var anchors = G.seats[s].lanes[p.l].anchors;
+          if (anchors.length) {
+            var aid = anchors.shift(); G.seats[s].hand.push(aid); G.seats[other].majesty += 1;
+            log.push(G.seats[s].name + ': an anchor breaks (' + nameOf(aid) + ' to hand); ' + G.seats[other].name + ' gains 1 Majesty.');
+          } else log.push(G.seats[s].name + ' takes damage with no anchors left on this lane and Awakens: the game ends, and they lose 1 Majesty.');
+        }
+      });
+      toast(log.join(' ') || 'No damage dealt.');
+      p.log = p.log.concat(log);
+    });
+    push.stage = 'done';
+    render();
+  }
+  function renderPush() {
+    var el = $('gfPush');
+    if (!el) { el = document.createElement('div'); el.id = 'gfPush'; el.className = 'gf-push'; $('gfTable').parentNode.insertBefore(el, $('gfTable')); }
+    if (!push) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    var a = push.a, d = 1 - a, h = '<div class="gf-push-head"><b>Push, lane ' + (push.l + 1) + '</b> <span>' + esc(G.seats[a].name) + ' pool <b>' + push.pool[a] + '</b></span> <span>' + esc(G.seats[d].name) + ' pool <b>' + push.pool[d] + '</b></span>' +
+      '<span class="gf-step"><button type="button" data-pp="' + a + '" data-d="-1">&minus;</button><b>attacker</b><button type="button" data-pp="' + a + '" data-d="1">+</button></span>' +
+      '<span class="gf-step"><button type="button" data-pp="' + d + '" data-d="-1">&minus;</button><b>defender</b><button type="button" data-pp="' + d + '" data-d="1">+</button></span>' +
+      '<button type="button" class="gf-mini" data-pq="flying">Flying effect</button><button type="button" class="gf-mini" data-pq="close">Close</button></div>';
+    if (push.stage === 'stack') {
+      var st = push.steps[push.i];
+      if (st) {
+        var card = info(st.id), c = G.cards[st.id];
+        h += '<div class="gf-push-step"><div class="gf-push-card">' + cardHtml(st.id) + '</div><div><p><b>' + (push.i + 1) + ' of ' + push.steps.length + ' &middot; ' + st.phase + ' &middot; ' + esc(G.seats[st.s].name) + (st.s === a ? ' (attacker)' : ' (defender)') + '</b></p>' +
+          '<p class="gf-push-text">' + esc(card ? card.text : c.fig ? 'Figment' : '').replace(/\n/g, '<br>') + '</p>' +
+          '<p class="gf-dim">Do its effect by hand (tap the card for counters and moves), then add its power: ' + (c.ex || c.pitch || c.shat ? 'it adds nothing (exhausted, shattered or pitched).' : power(st.id) + '.') + '</p>' +
+          '<button type="button" class="btn" data-pq="add">Add power, next</button> <button type="button" class="gf-mini" data-pq="skip">No power, next</button></div></div>';
+      } else h += '<p>No creatures to resolve. <button type="button" class="btn" data-pq="add">Go to damage</button></p>';
+    } else if (push.stage === 'damage') {
+      h += '<div class="gf-push-dmg">';
+      [a, d].forEach(function (s) {
+        var ids = laneIds(s, push.l).filter(function (id) { return !G.cards[id].shat; });
+        h += '<div><h4>' + esc(G.seats[s].name) + ' takes ' + Math.max(0, push.pool[1 - s]) + '</h4>' + (ids.length ? ids.map(function (id) {
+          return '<label>' + esc(nameOf(id)) + ' <small>(power ' + power(id) + (has(id, 'Heroic') ? ', Heroic' : '') + ')</small> <input type="number" min="0" data-dmg="' + id + '" value="' + (push.assign[id] || 0) + '"></label>';
+        }).join('') : '<p class="gf-dim">No creatures: the whole pool is direct damage.</p>') + '</div>';
+      });
+      h += '</div><p class="gf-dim">Damage equal to a creature\'s power shatters it. Leftover damage breaks an anchor only when every creature on that side shatters.</p><button type="button" class="btn" data-pq="apply">Deal damage</button>';
+    } else h += '<p>Push done. Shattered creatures fade at the end of the turn.</p>';
+    h += '<details class="gf-push-log"><summary>Log</summary>' + push.log.map(esc).join('<br>') + '</details>';
+    el.innerHTML = h;
+    paintImages(el);
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('#gfPush [data-pq], #gfPush [data-pp]');
+    if (t && push) {
+      if (t.dataset.pp != null) { push.pool[+t.dataset.pp] += +t.dataset.d; render(); return; }
+      var q = t.dataset.pq;
+      if (q === 'add') pushStep(true); else if (q === 'skip') pushStep(false);
+      else if (q === 'apply') applyDamage();
+      else if (q === 'close') { push = null; render(); }
+      else if (q === 'flying') toast('Flying: declare it now, attacker has priority. Resolve it by hand (it slots in without interrupting), then carry on.');
+      return;
+    }
+    var cardEl = e.target.closest('#gfPush .gf-card[data-id]');
+    if (cardEl) cardSheet(cardEl.dataset.id);
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.dataset && e.target.dataset.dmg && push && push.assign) push.assign[e.target.dataset.dmg] = Math.max(0, +e.target.value || 0);
   });
 
   // ---- Picking targets and choices ----

@@ -2774,3 +2774,17 @@ button.btn {
 .gf-mlist { display: flex; flex-direction: column; gap: 0.3rem; grid-column: 1 / -1; }
 .gf-tick { flex-direction: row !important; align-items: center; gap: 0.4rem !important; color: var(--text) !important; }
 .gf-tick input { width: auto !important; }
+.gf-push { background: var(--surface); border: 1px solid var(--gold); border-radius: 8px; padding: 0.6rem; margin-bottom: 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem; }
+.gf-push[hidden] { display: none; }
+.gf-push-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.gf-push-head > b { color: var(--gold); font-family: Cinzel, Georgia, serif; }
+.gf-push-step { display: flex; gap: 0.8rem; align-items: flex-start; }
+.gf-push-card .gf-card { --gf-w: 110px; width: 110px; }
+.gf-push-text { white-space: normal; line-height: 1.4; margin: 0.3rem 0; }
+.gf-push-dmg { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.gf-push-dmg label { display: flex; justify-content: space-between; gap: 0.4rem; align-items: center; margin: 0.2rem 0; }
+.gf-push-dmg input { width: 4rem; background: var(--bg); color: var(--text); border: 1px solid #3a342d; border-radius: 4px; padding: 0.2rem; }
+.gf-push-log { color: var(--dim); font-size: 0.8rem; }
+.gf-pushbtn { margin-left: 0.3rem; text-transform: none; letter-spacing: 0; }
+.gf-chip.gf-shat { color: #e0806f; top: 40%; }
+@media (max-width: 700px) { .gf-push-dmg { grid-template-columns: 1fr; } .gf-push-card .gf-card { width: 80px; } }

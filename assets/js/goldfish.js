@@ -229,6 +229,7 @@
       if (isPure(card)) need = take(r, need);
       else if (r === 'Essence') { need = take('Essence', need); RES.forEach(function (k) { need = take(k, need); }); }
       else if (pool[r] < 1) return { ok: false, pay: {}, why: 'it needs at least 1 ' + r };
+      else if (G.essenceFirst) { need = take(r, 1); need = take('Essence', need); need = take(r, need); }   // keep your faction Clarity
       else { need = take(r, need); need = take('Essence', need); }
     }
     return { ok: need === 0, pay: pay, why: need ? 'short by ' + need : '' };
@@ -428,6 +429,7 @@
       '<button type="button" class="btn" data-bar="spin">Spin table</button>' +
       '<button type="button" class="btn" data-bar="undo"' + (undo.length ? '' : ' disabled') + '>Undo</button>' +
       '<label class="gf-check"><input type="checkbox" data-bar="auto"' + (G.autoSpin ? ' checked' : '') + '> Spin at end of turn</label>' +
+      '<label class="gf-check" title="Colored costs: pay 1 of the faction, then Essence before more of the faction"><input type="checkbox" data-bar="essfirst"' + (G.essenceFirst ? ' checked' : '') + '> Pay with Essence first</label>' +
       '<span class="gf-acts' + ((G.acted || 0) > 1 ? ' gf-bad' : '') + '" title="One action a turn; Flourishes and card instructions are free">' + esc(G.seats[G.active].name) + ': ' + (G.acted ? (G.acted > 1 ? G.acted + ' actions used' : 'action used') : 'action free') + '</span>' +
       '<button type="button" class="btn" data-bar="quit">New game</button>' +
       (picking ? '<div class="gf-pickbar"><b>' + esc(nameOf(picking.id)) + ':</b> ' + esc(picking.prompt) + ' <span class="gf-dim">' + esc(picking.ids.map(nameOf).join(', ') || 'nothing picked yet') + '</span> ' +
@@ -760,6 +762,7 @@
   });
   $('gfBar').addEventListener('change', function (e) {
     if (e.target.dataset.bar === 'auto') { G.autoSpin = e.target.checked; store(GAME_KEY, G); }
+    if (e.target.dataset.bar === 'essfirst') { G.essenceFirst = e.target.checked; store(GAME_KEY, G); }
   });
 
   // ---- Push helper (Rules Bible IX) ----

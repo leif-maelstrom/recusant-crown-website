@@ -148,7 +148,7 @@ window.RC_ART_V = {
   "0203-tenebrous-seed": "a99a8407",
   "0204-ink-wisp": "4bf4e89c",
   "0205-night-warden": "0db484d9",
-  "0206-bubbling-tarslime": "58282ba0",
+  "0206-bubbling-tarslime": "64708d04",
   "0207-dawnedge-razorshade": "3de0d670",
   "0208-gutter-shade": "e8987db5",
   "0209-alley-cutpurse": "64c68c22",

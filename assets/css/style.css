@@ -2755,3 +2755,36 @@ button.btn {
   .gf-bar { padding: 0.35rem 0.5rem; gap: 0.35rem; }
   .gf-bar .btn { padding: 0.2rem 0.55rem; font-size: 0.78rem; }
 }
+
+/* Solo Table: dragging, picking, Tales and Quests */
+.gf-table .gf-card { touch-action: none; user-select: none; -webkit-user-select: none; }
+.gf-table .gf-hand .gf-card { touch-action: pan-x; }
+.gf-card img { -webkit-user-drag: none; pointer-events: none; }
+.gf-ghost { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; opacity: 0.9; box-shadow: 0 8px 24px rgba(0,0,0,0.6); margin: 0; }
+.gf-dragging { opacity: 0.3; }
+.gf-hot { outline: 2px dashed var(--gold); outline-offset: -2px; background-color: rgba(176,141,87,0.12); }
+.gf-picked { outline: 3px solid #8fd18a; outline-offset: 1px; }
+.gf-picking { outline: 3px solid var(--gold); outline-offset: 1px; }
+.gf-pickbar { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-size: 0.85rem; border-top: 1px solid #3a342d; padding-top: 0.4rem; }
+.gf-pickbar b { color: var(--gold); }
+.gf-acts { font-size: 0.82rem; color: var(--muted); }
+.gf-acts.gf-bad { color: #e0806f; }
+.gf-chip.gf-tale, .gf-chip.gf-role { top: auto; bottom: 2px; color: #e8c060; }
+.gf-full { flex-basis: 100%; margin-top: 0.2rem; line-height: 1.45; }
+.gf-mlist { display: flex; flex-direction: column; gap: 0.3rem; grid-column: 1 / -1; }
+.gf-tick { flex-direction: row !important; align-items: center; gap: 0.4rem !important; color: var(--text) !important; }
+.gf-tick input { width: auto !important; }
+.gf-push { background: var(--surface); border: 1px solid var(--gold); border-radius: 8px; padding: 0.6rem; margin-bottom: 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem; }
+.gf-push[hidden] { display: none; }
+.gf-push-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.gf-push-head > b { color: var(--gold); font-family: Cinzel, Georgia, serif; }
+.gf-push-step { display: flex; gap: 0.8rem; align-items: flex-start; }
+.gf-push-card .gf-card { --gf-w: 110px; width: 110px; }
+.gf-push-text { white-space: normal; line-height: 1.4; margin: 0.3rem 0; }
+.gf-push-dmg { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.gf-push-dmg label { display: flex; justify-content: space-between; gap: 0.4rem; align-items: center; margin: 0.2rem 0; }
+.gf-push-dmg input { width: 4rem; background: var(--bg); color: var(--text); border: 1px solid #3a342d; border-radius: 4px; padding: 0.2rem; }
+.gf-push-log { color: var(--dim); font-size: 0.8rem; }
+.gf-pushbtn { margin-left: 0.3rem; text-transform: none; letter-spacing: 0; }
+.gf-chip.gf-shat { color: #e0806f; top: 40%; }
+@media (max-width: 700px) { .gf-push-dmg { grid-template-columns: 1fr; } .gf-push-card .gf-card { width: 80px; } }

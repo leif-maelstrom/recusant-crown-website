@@ -496,6 +496,11 @@
       if (c.tg && c.tg.length) groups.push(['Picked', '<p class="gf-dim gf-full">' + esc(c.tg.filter(function (t) { return G.cards[t]; }).map(nameOf).join(', ')) + '</p>']);
       if (where.z === 'lane') groups.push(['In this lane', btn('Toward the front', 'shift', ' data-d="-1"') + btn('Toward the back', 'shift', ' data-d="1"')]);
     }
+    var fx = card && (window.RC_CARD_FX || {})[card.number];
+    if (fx && fx.intent) {
+      var runs = (fx.fx || []).map(function (t, i) { return btn('Run: ' + esc(t.on), 'fx', ' data-i="' + i + '"'); }).join('');
+      groups.push(['Intended text (draft)', '<p class="gf-dim gf-full">' + esc(fx.intent) + (fx.guess ? '<br><i>Unsure: ' + esc(fx.guess) + '</i>' : '') + '</p>' + runs]);
+    }
     if (where.z === 'hand' && card) {
       var plan = payPlan(c.owner, card, 0), cv = '';
       var how = typeof card.cost !== 'number' ? 'cost X (you choose)' : plan.ok ? 'pays ' + payText(plan) : "can't pay: " + plan.why;
@@ -548,6 +553,7 @@
     }
     if (a === 'pick') { closeSheet(); startPick(id); return; }
     if (a === 'shatter') { shatterSheet(id); return; }
+    if (a === 'fx') { runFx(id, +b.dataset.i); return; }
     act(function () {
       var w = locate(id);
       if (a === 'ex') c.ex = !c.ex;
@@ -587,6 +593,10 @@
         move(id, { z: b.dataset.z, s: b.dataset.s == null ? null : +b.dataset.s, l: b.dataset.l == null ? null : +b.dataset.l, top: !!b.dataset.top });
       }
     });
+    if (a === 'chapter' && G.cards[id]) {   // run the new chapter's drafted steps, if any
+      var steps = ((window.RC_CARD_FX || {})[(info(id) || {}).number] || {}).fx || [];
+      for (var k = 0; k < steps.length; k++) if (steps[k].on === 'chapter' + c.ch) { runFx(id, k); return; }
+    }
     if (G.cards[id] && (a !== 'to' && a !== 'break' && a !== 'ending')) cardSheet(id, a === 'down' ? false : undefined);
     else closeSheet();
   }
@@ -894,6 +904,47 @@
   document.addEventListener('change', function (e) {
     if (e.target.dataset && e.target.dataset.dmg && push && push.assign) push.assign[e.target.dataset.dmg] = Math.max(0, +e.target.value || 0);
   });
+
+  // ---- Effect steps (card-fx.js) ----
+  // Runs one trigger's steps from a card's drafted fx. Steps the table can
+  // do on its own happen; the rest (targets, conditions, "ask") are listed
+  // for the player to do by hand. Undo takes the whole run back.
+  function runFx(id, i) {
+    var card = info(id), t = ((window.RC_CARD_FX || {})[card.number] || {}).fx[i];
+    if (!t) return;
+    var w = locate(id), me = BATTLEFIELD[w.z] ? w.s : G.cards[id].owner, done = [], hand = [], look = 0;
+    function who(x) { return x === 'opponent' ? [1 - me] : x === 'each' ? [0, 1] : [me]; }
+    function num(n) { return typeof n === 'number' ? n : null; }
+    if (t.if) hand.push('Only if: ' + t.if);
+    act(function () {
+      (t.do || []).forEach(function (st) {
+        var v = st[0], n;
+        if (v === 'draw' && (n = num(st[2])) != null) who(st[1]).forEach(function (s) { for (var k = 0; k < n; k++) draw(s, true); done.push(G.seats[s].name + ' draws ' + n); });
+        else if (v === 'dreamFades' && (n = num(st[2])) != null) who(st[1]).forEach(function (s) { var sd = G.seats[s]; for (var k = 0; k < n && sd.dream.length; k++) sd.fade.push(sd.dream.shift()); done.push(sd.name + "'s Dream fades " + n); });
+        else if (v === 'gain' && RES.indexOf(st[2]) >= 0 && (n = num(st[3])) != null) who(st[1]).forEach(function (s) { G.seats[s].res[st[2]] += n; done.push(G.seats[s].name + ' gains ' + n + ' ' + st[2]); });
+        else if ((v === 'madness' || v === 'majesty') && (n = num(st[2])) != null) who(st[1]).forEach(function (s) { G.seats[s][v] += n; done.push(G.seats[s].name + ' gains ' + n + ' ' + (v === 'madness' ? 'Madness' : 'Majesty')); });
+        else if (v === 'cycle') who(st[1]).forEach(function (s) { cycle(s); done.push(G.seats[s].name + "'s Dream cycles"); });
+        else if (v === 'look' && st[1] === 'you' && (n = num(st[2])) != null) { look = n; done.push('look at your top ' + n); }
+        else if (v === 'counter' && st[1] === 'self' && (n = num(st[3])) != null) {
+          var c = G.cards[id];
+          if (st[2] === 'doom') c.doom = (c.doom || 0) + n; else c.pc = (c.pc || 0) + (st[2] === '-1' ? -n : n);
+          done.push(nameOf(id) + ' gets ' + n + ' ' + st[2] + ' counter' + (n === 1 ? '' : 's'));
+        } else if (v === 'bloom' && st[1] === 'self' && card.bloom) { G.seats[me].res[RES_OF[card.faction]] += card.bloom; done.push(card.name + ' Blooms'); }
+        else if ((v === 'exhaust' || v === 'ready') && st[1] === 'self') { G.cards[id].ex = v === 'exhaust'; done.push(card.name + (v === 'exhaust' ? ' exhausts' : ' readies')); }
+        else if (v === 'figment' && st[1] && typeof st[1].power === 'number') {
+          var f = st[1], cnt = num(f.count) || 1, z = f.where === 'reserve' ? 'reserve' : 'lane', l = w.z === 'lane' ? w.l : 0;
+          for (var k = 0; k < cnt; k++) { var fid = 'f' + (++G.seq); G.cards[fid] = { id: fid, owner: me, fig: { name: f.name || 'Figment', power: f.power, bounty: String(f.bounty == null ? 0 : f.bounty), faction: f.faction || card.faction } }; listFor(me, z, l).push(fid); }
+          done.push('creates ' + cnt + ' ' + (f.name || 'figment') + (f.where === 'choose' ? ' (drag it where it belongs)' : ''));
+        } else hand.push(v === 'ask' ? st[1] : st.map(function (x) { return typeof x === 'object' ? JSON.stringify(x) : x; }).join(' '));
+      });
+    });
+    openSheet('<div class="gf-sheet-body gf-wide"><h3>' + esc(card.name) + ': ' + esc(t.on) + '</h3>' +
+      (done.length ? '<p><b>Done:</b> ' + esc(done.join('; ')) + '.</p>' : '') +
+      (hand.length ? '<div class="gf-group"><h4>Do by hand</h4><ul class="gf-todo">' + hand.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('') + '</ul></div>' : '') +
+      (look ? btn('Look at the top ' + look, 'lookfx', ' data-n="' + look + '" data-s="' + me + '"') : '') + '</div>');
+    var lb = $('gfSheetBox').querySelector('[data-act="lookfx"]');
+    if (lb) lb.addEventListener('click', function (e) { e.stopPropagation(); lookSheet(+lb.dataset.s, lb.dataset.n); });
+  }
 
   // ---- Shatter (Rules Bible VII) ----
   // The creature is exhausted and stays until the end of the turn. Its

@@ -215,9 +215,14 @@
   // their faction. Other faction cards take at least 1 of it, the rest in
   // it or in Essence. {Essence X} cards take any Clarity, except Essence
   // creatures and Overdrives (Essence only). Only cast creatures Bloom.
-  // Rules Bible V: creatures (Fortification creatures too: being a creature
-  // takes precedence, Magi Nov 30) and Overdrives cost pure Clarity.
-  function isPure(card) { return card.kind === 'Entity' || /\bOverdrive\b/.test(card.type || ''); }
+  // Rules Bible V, same test as the cost symbol in card-render.js: creatures
+  // and Overdrives cost pure Clarity. A plain Fortification (type line
+  // starting "Fortification") is a non-creature permanent and pays colored;
+  // an Angel Fortification is a creature and pays pure (Magi, Nov 30).
+  function isPure(card) {
+    if (card.kind === 'Entity' && !/^Fortification\b/.test(card.type || '')) return true;
+    return /\bOverdrive\b/.test(card.type || '');
+  }
   function isFlourish(card) { return /\bFlourish\b/.test((card.type || '') + ' ' + (card.text || '')); }
   function payPlan(s, card, x) {
     var pool = G.seats[s].res, need = typeof card.cost === 'number' ? card.cost : (x || 0);

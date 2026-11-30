@@ -474,6 +474,7 @@
     }
     if (onField) {
       var g = btn(c.ex ? 'Ready' : 'Exhaust', 'ex');
+      if (isCreature(id) && !c.shat) g += btn('Shatter', 'shatter');
       if (isCreature(id)) g += btn('+1 power', 'pc', ' data-d="1"') + btn('&minus;1 power', 'pc', ' data-d="-1"') + btn('Doom +', 'doom', ' data-d="1"') + btn('Doom &minus;', 'doom', ' data-d="-1"') + btn(c.pitch ? 'Remove Pitch' : 'Pitch token', 'pitch');
       g += btn('Counter +', 'gen', ' data-d="1"') + btn('Counter &minus;', 'gen', ' data-d="-1"');
       if (card && card.bloom) g += btn('Bloom again (+' + card.bloom + ' ' + RES_OF[card.faction] + ')', 'bloom');
@@ -546,6 +547,7 @@
       return;
     }
     if (a === 'pick') { closeSheet(); startPick(id); return; }
+    if (a === 'shatter') { shatterSheet(id); return; }
     act(function () {
       var w = locate(id);
       if (a === 'ex') c.ex = !c.ex;
@@ -834,6 +836,9 @@
           } else log.push(G.seats[s].name + ' takes damage with no anchors left on this lane and Awakens: the game ends, and they lose 1 Majesty.');
         }
       });
+      var checks = [];
+      laneIds(p.a, p.l).concat(laneIds(1 - p.a, p.l)).forEach(function (id) { if (G.cards[id].shat) shatterNotes(id).forEach(function (n) { var nm = nameOf(n); if (checks.indexOf(nm) < 0) checks.push(nm); }); });
+      if (checks.length) log.push('Check shatter and Bounty effects on: ' + checks.join(', ') + '.');
       toast(log.join(' ') || 'No damage dealt.');
       p.log = p.log.concat(log);
     });
@@ -889,6 +894,87 @@
   document.addEventListener('change', function (e) {
     if (e.target.dataset && e.target.dataset.dmg && push && push.assign) push.assign[e.target.dataset.dmg] = Math.max(0, +e.target.value || 0);
   });
+
+  // ---- Shatter (Rules Bible VII) ----
+  // The creature is exhausted and stays until the end of the turn. Its
+  // Bounty goes to the seat at the table (the one sitting at the bottom),
+  // except a Majesty Bounty (Rivals), which always pays the owner. Before
+  // paying, the sheet lists every other card on the battlefield whose text
+  // could change that: Bounty swaps (Blacksand Hourglass), "no one
+  // collects", and shatter triggers, so nothing is forgotten.
+  function bountyOf(id) {
+    var c = G.cards[id], card = info(id);
+    var b = c.fig ? c.fig.bounty : card && card.bounty;
+    return { amount: b, majesty: /Majesty/.test(String(b)), res: card && card.bountyFaction ? RES_OF[card.bountyFaction] : 'Essence' };
+  }
+  function battlefieldIds() {
+    var out = [];
+    G.seats.forEach(function (seat) {
+      out = out.concat(seat.spell, seat.reserve);
+      seat.lanes.forEach(function (ln) { out = out.concat(ln.cards, ln.bg); });
+    });
+    return out;
+  }
+  // Cards that may matter when id shatters: its own shatter text, and any
+  // other card that mentions shattering or Bounty.
+  function shatterNotes(id) {
+    return battlefieldIds().filter(function (oid) {
+      var card = info(oid);
+      if (!card || G.cards[oid].down) return false;
+      var t = card.text || '';
+      if (oid === id) return /shatter/i.test(t);
+      t = t.split('When ' + card.name + ' shatters').join('').split('If it shatters').join('');   // its own death, not this one
+      return /shatters?\b|Bounty/.test(t) && !/^Create .*figments? with \{Bounty/.test(t);
+    });
+  }
+  function bountySwaps(seat) {
+    var out = [];
+    battlefieldIds().forEach(function (oid) {
+      var card = info(oid), w = locate(oid);
+      if (!card || !w || w.s !== seat) return;
+      var m = (card.text || '').match(/would gain Essence from a Bounty, gain that much \{(\w+)\}/);
+      if (m && RES.indexOf(m[1]) >= 0) out.push({ res: m[1], from: card.name });
+    });
+    return out;
+  }
+  function shatterSheet(id) {
+    var b = bountyOf(id), seat = G.view, c = G.cards[id];
+    var notes = shatterNotes(id);
+    var h = '<div class="gf-sheet-body gf-wide"><h3>Shatter ' + esc(nameOf(id)) + '</h3>';
+    if (b.majesty) h += '<p>Its Bounty is {Majesty}: 1 Majesty to its owner, ' + esc(G.seats[c.owner].name) + '.</p>';
+    else h += '<p>Bounty ' + esc(b.amount == null ? 0 : b.amount) + '. Collected by <select id="gfBountySeat"><option value="0">' + esc(G.seats[0].name) + '</option><option value="1">' + esc(G.seats[1].name) + '</option></select></p>';
+    h += '<div class="gf-group"><div>';
+    if (b.majesty) h += btn('Shatter, owner gains 1 Majesty', 'sh', ' data-r="Majesty"');
+    else {
+      h += btn('Shatter, collect ' + (+b.amount || 0) + ' ' + b.res, 'sh', ' data-r="' + b.res + '"');
+      bountySwaps(seat).concat(bountySwaps(1 - seat)).forEach(function (sw) { h += btn('Collect as ' + sw.res + ' (' + esc(sw.from) + ')', 'sh', ' data-r="' + sw.res + '"'); });
+    }
+    h += btn('Shatter, no one collects', 'sh', ' data-r=""') + '</div></div>';
+    if (notes.length) {
+      h += '<div class="gf-group"><h4>Check these first</h4>' + notes.map(function (oid) {
+        return '<p class="gf-full"><b>' + esc(nameOf(oid)) + (oid === id ? ' (itself)' : ' (' + esc(G.seats[locate(oid).s].name) + ')') + ':</b> ' + esc(info(oid).text) + '</p>';
+      }).join('') + '</div>';
+    } else h += '<p class="gf-dim">Nothing else on the battlefield mentions shattering or Bounty.</p>';
+    openSheet(h + '</div>');
+    var sel = $('gfBountySeat');
+    if (sel) sel.value = String(seat);
+    $('gfSheetBox').querySelectorAll('[data-act="sh"]').forEach(function (bt) {
+      bt.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var r = bt.dataset.r, who = sel ? +sel.value : c.owner;
+        act(function () {
+          c.shat = true; c.ex = true;
+          var msg = nameOf(id) + ' shatters';
+          if (r === 'Majesty') { G.seats[c.owner].majesty += 1; msg += '; ' + G.seats[c.owner].name + ' gains 1 Majesty.'; }
+          else if (r && +b.amount > 0) { G.seats[who].res[r] += +b.amount; msg += '; ' + G.seats[who].name + ' collects ' + b.amount + ' ' + r + '.'; }
+          else msg += '; no Bounty.';
+          if (power(id) <= 0) msg += ' (At 0 power it would fade instead, with no Bounty.)';
+          toast(msg);
+        });
+        closeSheet();
+      });
+    });
+  }
 
   // ---- Picking targets and choices ----
   // No card logic: it only records what you picked (shown on the card's

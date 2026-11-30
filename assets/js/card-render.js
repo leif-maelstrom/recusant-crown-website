@@ -109,11 +109,12 @@
       }).join('');
   }
 
-  // Creatures (not Fortifications) and Overdrives cost pure Clarity;
-  // everything else is colored.
+  // Creatures and Overdrives cost pure Clarity; everything else is colored.
+  // A Fortification with Power is a creature, and that takes precedence
+  // (Magi, Nov 30), so it pays pure Clarity too.
   function costKind(card) {
     var type = card.type || '';
-    if (card.kind === 'Entity' && !/^Fortification\b/.test(type)) return 'pure';
+    if (card.kind === 'Entity' && (!/^Fortification\b/.test(type) || card.power != null)) return 'pure';
     return /\bOverdrive\b/.test(type) ? 'pure' : 'colored';
   }
 
@@ -660,7 +661,8 @@
     var fs = factions(card), multi = fs.length > 1;
     // The cost symbol shows how the card is paid:
     //   pure Clarity (creatures, Overdrives): the faction's own symbol
-    //   colored (everything else: spells, Technics, Equipment, Fortifications,
+    //   colored (everything else: spells, Technics, Equipment, Fortifications
+    //     without Power,
     //     Battlegrounds, Stances): the grey circle with the faction's circle
     //     orbiting it, 1 Clarity + Essence for the rest
     // Essence cards: spells and non-creature permanents take any resource,

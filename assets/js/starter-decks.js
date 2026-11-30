@@ -20,13 +20,13 @@ window.RC_STARTER_DECKS = [
       { "qty": 3, "number": 14, "name": "Haunting Stilldevil" },
       { "qty": 1, "number": 18, "name": "Prince Stephen, Heir of Frogdom" },
       { "qty": 3, "number": 23, "name": "Bolt" },
-      { "qty": 3, "number": 24, "name": "Bonk" },
       { "qty": 3, "number": 22, "name": "Plumb the Depths" },
       { "qty": 3, "number": 27, "name": "Arcblast" },
       { "qty": 3, "number": 71, "name": "The Boy Who Cried Wolf" },
       { "qty": 4, "number": 35, "name": "Thought Cycle" },
       { "qty": 3, "number": 36, "name": "Eroding Focus" },
-      { "qty": 1, "number": 40, "name": "Dive Into the Mind" }
+      { "qty": 1, "number": 40, "name": "Dive Into the Mind" },
+      { "qty": 3, "number": 417, "name": "Night Watchman" }
     ]
   },
   {
@@ -48,13 +48,13 @@ window.RC_STARTER_DECKS = [
       { "qty": 1, "number": 224, "name": "Karrabosse, Dark Duchess" },
       { "qty": 4, "number": 225, "name": "Rest" },
       { "qty": 3, "number": 226, "name": "Shadowslash" },
-      { "qty": 3, "number": 235, "name": "Boilblack Slash" },
       { "qty": 3, "number": 231, "name": "Crack Discipline" },
       { "qty": 3, "number": 233, "name": "Battle Fatigue" },
       { "qty": 4, "number": 243, "name": "Midnight Heist" },
       { "qty": 1, "number": 244, "name": "Argent, the Skeleton Key" },
       { "qty": 2, "number": 245, "name": "Darkness Absolute" },
-      { "qty": 1, "number": 240, "name": "Nocturne Macabre" }
+      { "qty": 1, "number": 240, "name": "Nocturne Macabre" },
+      { "qty": 3, "number": 435, "name": "Wishing Well Penny" }
     ]
   },
   {
@@ -78,11 +78,11 @@ window.RC_STARTER_DECKS = [
       { "qty": 3, "number": 124, "name": "Stunning Strike" },
       { "qty": 3, "number": 125, "name": "Arrogant Flipstrike" },
       { "qty": 3, "number": 135, "name": "Wind Up" },
-      { "qty": 3, "number": 126, "name": "Notched Longsword" },
       { "qty": 3, "number": 136, "name": "Pewter Chain" },
       { "qty": 3, "number": 171, "name": "The Twelve Dancing Princesses" },
       { "qty": 1, "number": 139, "name": "Dive Into the Heart" },
-      { "qty": 1, "number": 147, "name": "Tenmei, the Ray of Sunshine" }
+      { "qty": 1, "number": 147, "name": "Tenmei, the Ray of Sunshine" },
+      { "qty": 3, "number": 423, "name": "Pop Quiz" }
     ]
   },
   {
@@ -99,7 +99,6 @@ window.RC_STARTER_DECKS = [
       { "qty": 3, "number": 314, "name": "Virtue of Patience" },
       { "qty": 1, "number": 343, "name": "Lou Garo, Royal Trap Finder" },
       { "qty": 3, "number": 316, "name": "Dawnbringer Herald" },
-      { "qty": 3, "number": 310, "name": "Ivory Bladestorm" },
       { "qty": 3, "number": 321, "name": "Sevenfold Seraph" },
       { "qty": 1, "number": 320, "name": "Aven, Grande Veneur" },
       { "qty": 1, "number": 323, "name": "Burning Tower" },
@@ -111,7 +110,8 @@ window.RC_STARTER_DECKS = [
       { "qty": 3, "number": 371, "name": "The Little Match Girl" },
       { "qty": 1, "number": 337, "name": "Glorious Return" },
       { "qty": 1, "number": 347, "name": "Final Absolution" },
-      { "qty": 1, "number": 340, "name": "Dive Into the Light" }
+      { "qty": 1, "number": 340, "name": "Dive Into the Light" },
+      { "qty": 3, "number": 421, "name": "Paperwork" }
     ]
   }
 ];

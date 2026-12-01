@@ -2788,3 +2788,4 @@ button.btn {
 .gf-pushbtn { margin-left: 0.3rem; text-transform: none; letter-spacing: 0; }
 .gf-chip.gf-shat { color: #e0806f; top: 40%; }
 @media (max-width: 700px) { .gf-push-dmg { grid-template-columns: 1fr; } .gf-push-card .gf-card { width: 80px; } }
+.gf-todo { margin: 0.2rem 0 0 1.2rem; line-height: 1.45; }

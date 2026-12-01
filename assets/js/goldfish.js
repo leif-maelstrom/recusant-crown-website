@@ -36,6 +36,12 @@
   var ZONE_NAME = { hand: 'Hand', dream: 'Dream', fade: 'Fade', obl: 'Oblivion', spell: 'Spell zone', reserve: 'Reserve', anchor: 'Anchor', lane: 'Lane', bg: 'Battleground' };
 
   function $(id) { return document.getElementById(id); }
+  // Same hash as tools/check-card-fx.js: FNV-1a of the printed text, whitespace collapsed.
+  function textHash(t) {
+    var s = String(t || '').replace(/\s+/g, ' ').trim(), h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return ('0000000' + h.toString(16)).slice(-8);
+  }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function store(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* private mode */ } }
   function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
@@ -508,7 +514,8 @@
     var fx = card && (window.RC_CARD_FX || {})[card.number];
     if (fx && fx.intent) {
       var runs = (fx.fx || []).map(function (t, i) { return btn('Run: ' + esc(t.on), 'fx', ' data-i="' + i + '"'); }).join('');
-      groups.push(['Intended text (draft)', '<p class="gf-dim gf-full">' + esc(fx.intent) + (fx.guess ? '<br><i>Unsure: ' + esc(fx.guess) + '</i>' : '') + '</p>' + runs]);
+      var stale = fx.src && fx.src !== textHash(card.text) ? '<b>The printed text changed after these steps were written, so check them against the card.</b><br>' : '';
+      groups.push(['Intended text (draft)', '<p class="gf-dim gf-full">' + stale + esc(fx.intent) + (fx.guess ? '<br><i>Unsure: ' + esc(fx.guess) + '</i>' : '') + '</p>' + runs]);
     }
     if (where.z === 'hand' && card) {
       var plan = payPlan(c.owner, card, 0), cv = '';

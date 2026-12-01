@@ -8,7 +8,7 @@ window.RC_TTS = {
  "sheets": [
   "assets/tts/fablemire-r2/sheet-1-3173cb94.jpg",
   "assets/tts/fablemire-r2/sheet-2-3e44204e.jpg",
-  "assets/tts/fablemire-r2/sheet-3-4fd7022b.jpg",
+  "assets/tts/fablemire-r2/sheet-3-c94c09e4.jpg",
   "assets/tts/fablemire-r2/sheet-4-90239580.jpg",
   "assets/tts/fablemire-r2/sheet-5-ce8a3923.jpg"
  ],

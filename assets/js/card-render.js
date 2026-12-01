@@ -109,8 +109,10 @@
       }).join('');
   }
 
-  // Creatures (not Fortifications) and Overdrives cost pure Clarity;
-  // everything else is colored.
+  // Creatures and Overdrives cost pure Clarity; everything else is colored.
+  // A card is a creature only if its type line has a Kind (rule A47): a plain
+  // "Fortification" is colored even with power, while "Angel Fortification"
+  // (a Kind before the type) is a creature and pays pure.
   function costKind(card) {
     var type = card.type || '';
     if (card.kind === 'Entity' && !/^Fortification\b/.test(type)) return 'pure';
@@ -741,10 +743,16 @@
       number(ctx, card.cost, 70, 70, full ? 42 : 40, numberColor(card.faction, !full || card.faction === 'Light'));
       if (entity) {
         // Stats sit just above the outer border.
-        ctx.drawImage(ic[1], 14, 931, 100, 100);
-        number(ctx, card.bloom, 64, 981, 40, numberColor(card.faction, card.faction === 'Light' || card.faction === 'Essence'));
-        ctx.drawImage(ic[2], 320, 931, 100, 100);
-        number(ctx, card.power, 370, 981, 40, true);
+        // Only creatures Bloom: a Fortification without a Kind has no Bloom
+        // field, so it shows no Bloom icon (rule A47).
+        if (card.bloom != null) {
+          ctx.drawImage(ic[1], 14, 931, 100, 100);
+          number(ctx, card.bloom, 64, 981, 40, numberColor(card.faction, card.faction === 'Light' || card.faction === 'Essence'));
+        }
+        if (card.power != null) {
+          ctx.drawImage(ic[2], 320, 931, 100, 100);
+          number(ctx, card.power, 370, 981, 40, true);
+        }
         ctx.drawImage(ic[3], 625, 931, 100, 100);
         if (!crown(card)) number(ctx, card.bounty, 675, 981, 40, !CORNER[card.bountyFaction] || card.bountyFaction === 'Light');
       }

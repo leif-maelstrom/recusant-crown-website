@@ -273,7 +273,8 @@
     else delete c.factions;
     if (!c.artist) delete c.artist;
     if (c.kind === 'Entity') {
-      c.bloom = parseInt(f.bloom.value, 10) || 0;
+      // A blank Bloom means none (a Fortification without a Kind, rule A47).
+      if (f.bloom.value.trim() === '') delete c.bloom; else c.bloom = parseInt(f.bloom.value, 10) || 0;
       c.power = parseInt(f.power.value, 10) || 0;
       c.bounty = f.crown.checked ? '{Majesty}' : (parseInt(f.bounty.value, 10) || 0);
       if (!f.crown.checked && f.bountyFaction.value) c.bountyFaction = f.bountyFaction.value;

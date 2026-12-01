@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Sandbox Table — Recusant Crown</title>
+  <meta name="description" content="A rules-free table for playing out Recusant Crown turns by hand. Works offline.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0D0C0B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sandbox">
+  <link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="sandbox.webmanifest">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Fira+Sans:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/sandbox.css?v=c5e6823b">
+</head>
+<body>
+  <main class="sb-app">
+
+    <section class="sb-setup" id="sbSetup">
+      <h1>Sandbox Table</h1>
+      <p class="sb-lede">No rules, just the cards. Move them, count on them, play out turns your way.</p>
+
+      <div class="sb-card-box">
+        <h2>New game</h2>
+        <div class="sb-seatpick">
+          <label>Seat 1 name <input id="sbName0" type="text" maxlength="30" placeholder="Seat 1"></label>
+          <label>Seat 1 deck <select id="sbDeck0"></select></label>
+          <label>Seat 2 name <input id="sbName1" type="text" maxlength="30" placeholder="Seat 2"></label>
+          <label>Seat 2 deck <select id="sbDeck1"></select></label>
+        </div>
+        <div class="sb-nums">
+          <label>Lanes <input id="sbLanes" type="number" min="1" max="5" value="3" inputmode="numeric"></label>
+          <label>Anchors per lane <input id="sbAnchors" type="number" min="0" max="9" value="3" inputmode="numeric"></label>
+          <label>Opening hand <input id="sbHand" type="number" min="0" max="20" value="7" inputmode="numeric"></label>
+          <label>Goes first <select id="sbFirst"><option value="r">Random</option><option value="0">Seat 1</option><option value="1">Seat 2</option></select></label>
+        </div>
+        <div class="sb-row">
+          <button class="sb-btn sb-primary" id="sbStart" type="button">Start</button>
+          <button class="sb-btn" id="sbResume" type="button" hidden>Resume game</button>
+        </div>
+      </div>
+
+      <details class="sb-card-box">
+        <summary>Decks</summary>
+        <p class="sb-dim">Shared with the Solo Table on this device. Paste a list (&ldquo;5 Well Gazer&rdquo; per line), a deck file, or a Decks page link.</p>
+        <ul class="sb-saved" id="sbSaved"></ul>
+        <input id="sbDeckName" type="text" placeholder="Deck name" maxlength="60">
+        <textarea id="sbPaste" rows="5" placeholder="5 Well Gazer&#10;4 Goblin Ragamuffin"></textarea>
+        <div class="sb-row">
+          <button class="sb-btn" id="sbSave" type="button">Save deck</button>
+          <label class="sb-btn">Open file<input id="sbFile" type="file" accept=".json,.txt,application/json,text/plain" hidden></label>
+          <button class="sb-btn" id="sbDraft" type="button" hidden>Use Deck Builder deck</button>
+        </div>
+        <p class="sb-dim" id="sbSay" aria-live="polite"></p>
+      </details>
+
+      <details class="sb-card-box" id="sbOffline">
+        <summary>Offline and install</summary>
+        <div id="sbOfflineBody"></div>
+      </details>
+    </section>
+
+    <section class="sb-game" id="sbGame" hidden>
+      <div class="sb-bar" id="sbBar"></div>
+      <div class="sb-table" id="sbTable"></div>
+    </section>
+
+  </main>
+
+  <div class="sb-sheet" id="sbSheet" hidden>
+    <div class="sb-sheet-box" role="dialog" aria-modal="true" id="sbSheetBox"></div>
+  </div>
+  <div class="sb-toast" id="sbToast" aria-live="polite"></div>
+
+  <script src="assets/js/card-data.js?v=a418e212"></script>
+  <script src="assets/js/art-versions.js?v=433e5f74"></script>
+  <script src="assets/js/card-render.js?v=02748e3a"></script>
+  <script src="assets/js/deck-format.js?v=26e8467d"></script>
+  <script src="assets/js/starter-decks.js?v=f77d3562"></script>
+  <script src="assets/js/sandbox.js?v=d3a01bff"></script>
+</body>
+</html>

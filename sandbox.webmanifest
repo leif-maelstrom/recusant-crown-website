@@ -1,0 +1,16 @@
+{
+  "name": "Recusant Crown Sandbox Table",
+  "short_name": "Sandbox",
+  "description": "A rules-free Recusant Crown table for playing out turns by hand. Works offline.",
+  "id": "sandbox.html",
+  "start_url": "sandbox.html",
+  "scope": "sandbox.html",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0D0C0B",
+  "background_color": "#0D0C0B",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

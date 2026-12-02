@@ -12,7 +12,8 @@
 //     Blooms, so it nets its Bloom minus its cost
 //   - turns are Act + Fight (A48): one Act (cast, Maneuver, set a trap,
 //     reserve a face-down creature, Meditate, Recover) and one Fight (a push,
-//     or Rest: Recover or Meditate instead), in either order
+//     or Rest: Recover, Meditate or Clear Mind instead), in either order;
+//     both are required, so End turn asks before skipping one
 //   - no pushes until all three lanes have had creatures on both sides (A50);
 //     the seat going second starts with 1 Clarity (A49)
 //   - Maneuver moves one creature you own to the back of another lane, or
@@ -285,7 +286,7 @@
     return left === 0;
   }
   // A48: each turn you may Act once and Fight once, in either order. Fight is
-  // a push, or Rest (Recover or Meditate) instead. Card-granted pushes (Rush)
+  // a push, or Rest (Recover, Meditate or Clear Mind) instead. Card-granted pushes (Rush)
   // and anything a card tells you to do are free (A45).
   function useAction(s) { if (G.active === s) G.acted = (G.acted || 0) + 1; }
   function useFight(s, how) { if (G.active === s) { G.fought = (G.fought || 0) + 1; G.fightAs = how; } }
@@ -442,6 +443,7 @@
       RES.map(function (r) { return stepper(s, 'res.' + r, r, seat.res[r], 'gf-r-' + r); }).join('') +
       '<button type="button" class="gf-mini" data-recover="' + s + '">Recover</button>' +
       '<button type="button" class="gf-mini" data-meditate="' + s + '">Meditate</button>' +
+      '<button type="button" class="gf-mini" data-clear="' + s + '">Clear Mind</button>' +
       '<button type="button" class="gf-mini" data-maneuver="' + s + '">Maneuver</button>' +
       '<button type="button" class="gf-mini" data-figment="' + s + '">Make figment</button></div>';
     var piles = '<div class="gf-piles">' + pile(s, 'dream', 'Dream') + pile(s, 'fade', 'Fade') + pile(s, 'obl', 'Oblivion') + '</div>';
@@ -478,7 +480,7 @@
       '<button type="button" class="btn" data-bar="undo"' + (undo.length ? '' : ' disabled') + '>Undo</button>' +
       '<label class="gf-check"><input type="checkbox" data-bar="auto"' + (G.autoSpin ? ' checked' : '') + '> Spin at end of turn</label>' +
       '<label class="gf-check" title="Colored costs: pay 1 of the faction, then Essence before more of the faction"><input type="checkbox" data-bar="essfirst"' + (G.essenceFirst ? ' checked' : '') + '> Pay with Essence first</label>' +
-      '<span class="gf-acts' + ((G.acted || 0) > 1 || (G.fought || 0) > 1 ? ' gf-bad' : '') + '" title="Each turn: Act once and Fight once (a push, or Rest: Recover or Meditate), in either order. Flourishes, Rush and card instructions are free.">' + esc(G.seats[G.active].name) + ': Act ' + (G.acted ? (G.acted > 1 ? 'used ' + G.acted + 'x' : 'used') : 'free') +
+      '<span class="gf-acts' + ((G.acted || 0) > 1 || (G.fought || 0) > 1 ? ' gf-bad' : '') + '" title="Each turn you must Act once and must Fight or Rest once (Rest: Recover, Meditate or Clear Mind), in either order. Flourishes, Rush and card instructions are free.">' + esc(G.seats[G.active].name) + ': Act ' + (G.acted ? (G.acted > 1 ? 'used ' + G.acted + 'x' : 'used') : 'free') +
         ' &middot; Fight ' + (G.fought ? (G.fightAs === 'rest' ? 'rested' : 'pushed') + (G.fought > 1 ? ' ' + G.fought + 'x' : '') : 'free') + '</span>' +
       (G.unlocked ? '' : '<span class="gf-acts" title="A50: pushes unlock once all three lanes have creatures on both sides">Lanes locked</span>') +
       '<button type="button" class="btn" data-bar="quit">New game</button>' +
@@ -727,6 +729,27 @@
     });
   }
 
+  // Clear Mind (Magi, Dec 2): a Rest option. Put any number of cards from
+  // your hand into your Fade; Meditate later to refill.
+  function clearMindSheet(s) {
+    var seat = G.seats[s];
+    openSheet('<div class="gf-sheet-body gf-wide"><h3>' + esc(seat.name) + ': Clear Mind</h3><p class="gf-dim">Your Rest (instead of Fight): put any number of cards from your hand into your Fade.</p>' +
+      '<form id="gfClearForm" class="gf-form"><div class="gf-full gf-mlist">' + (seat.hand.length ? seat.hand.map(function (id) {
+        return '<label class="gf-tick"><input type="checkbox" value="' + id + '"> ' + esc(nameOf(id)) + '</label>';
+      }).join('') : '<span class="gf-dim">Your hand is empty.</span>') + '</div><button class="btn" type="submit">Clear Mind</button></form></div>');
+    var f = $('gfClearForm');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var ids = [].slice.call(f.querySelectorAll('input:checked')).map(function (x) { return x.value; });
+      act(function () {
+        ids.forEach(function (id) { move(id, { z: 'fade' }); });
+        useFight(s, 'rest');
+        toast(seat.name + ' clears their mind: ' + ids.length + ' card' + (ids.length === 1 ? '' : 's') + ' to the Fade.');
+      });
+      closeSheet();
+    });
+  }
+
   function figmentSheet(s) {
     openSheet('<div class="gf-sheet-body gf-wide"><h3>Make a figment</h3><form id="gfFigForm" class="gf-form">' +
       '<label>Name <input name="name" value="Figment" maxlength="40"></label>' +
@@ -788,6 +811,7 @@
     }
     if ((t = e.target.closest('[data-recover]'))) { restSheet(+t.dataset.recover, 'recover'); return; }
     if ((t = e.target.closest('[data-meditate]'))) { restSheet(+t.dataset.meditate, 'meditate'); return; }
+    if ((t = e.target.closest('[data-clear]'))) { clearMindSheet(+t.dataset.clear); return; }
     if ((t = e.target.closest('[data-figment]'))) { figmentSheet(+t.dataset.figment); return; }
     if ((t = e.target.closest('[data-pile]'))) { pileSheet(+t.dataset.seat, t.dataset.pile); return; }
     if ((t = e.target.closest('.gf-card[data-id]'))) { cardSheet(t.dataset.id); }
@@ -819,6 +843,10 @@
     else if (a === 'pickdone' || a === 'pickskip') { finishPick(a === 'pickdone'); }
     else if (a === 'end') {
       var s = G.seats[G.active];
+      var owed = [];   // Magi, Dec 2: you must Act, and you must Fight or Rest
+      if (!G.acted) owed.push('Act');
+      if (!G.fought) owed.push('Fight or Rest');
+      if (owed.length && !window.confirm(s.name + ' has not used their ' + owed.join(' or ') + ' this turn, and every turn must have both. End the turn anyway?')) return;
       if (s.hand.length > handSize(G.active)) toast(s.name + ' holds ' + s.hand.length + ' cards: discard down to ' + handSize(G.active) + '.');
       act(function () {
         var gone = [];

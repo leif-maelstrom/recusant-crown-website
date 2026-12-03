@@ -45,7 +45,7 @@ window.RC_STARTER_DECKS = [
       { "qty": 1, "number": 242, "name": "Wren, Acolyte of Thorns" },
       { "qty": 1, "number": 220, "name": "Robin The Hood" },
       { "qty": 1, "number": 224, "name": "Karrabosse, Dark Duchess" },
-      { "qty": 4, "number": 225, "name": "Rest" },
+      { "qty": 4, "number": 225, "name": "Lull" },
       { "qty": 3, "number": 226, "name": "Shadowslash" },
       { "qty": 3, "number": 235, "name": "Boilblack Slash" },
       { "qty": 3, "number": 236, "name": "Black Amity" },

@@ -167,7 +167,7 @@ window.RC_ART_V = {
   "0222-dark-reflection": "dd4282f3",
   "0223-herne-jeigermeister": "6b98b520",
   "0224-karrabosse-dark-duchess": "33eb3d3b",
-  "0225-rest": "79dd31f0",
+  "0225-lull": "79dd31f0",
   "0226-shadowslash": "7d2c8848",
   "0227-darkness-within": "c64a9677",
   "0228-inkgrasp": "e9c2df60",

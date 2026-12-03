@@ -270,7 +270,8 @@
       pow = '<span class="sb-pow' + (c.pc > 0 ? ' up' : c.pc < 0 ? ' down' : '') + '">' + power(id) + '</span>';
     }
     var chips = opts.noChips ? '' : chipsFor(id);
-    return '<button type="button" class="' + cls + '" data-id="' + id + '">' + face + pow + (chips ? '<span class="sb-chips">' + chips + '</span>' : '') + '</button>';
+    var help = !(c.down && !opts.reveal) && info(id) && window.RC_HELP ? ' title="' + esc(RC_HELP.hover(info(id))) + '"' : '';
+    return '<button type="button" class="' + cls + '" data-id="' + id + '"' + help + '>' + face + pow + (chips ? '<span class="sb-chips">' + chips + '</span>' : '') + '</button>';
   }
   function laneTotal(s, l) {
     return G.seats[s].lanes[l].cards.reduce(function (n, id) {
@@ -330,6 +331,7 @@
       '<button type="button" class="sb-btn" data-bar="undo"' + (undo.length ? '' : ' disabled') + '>Undo</button>' +
       '<button type="button" class="sb-btn" data-bar="end">End turn</button>' +
       '<button type="button" class="sb-btn" data-bar="spin" aria-label="Spin the table">Spin</button>' +
+      '<button type="button" class="sb-btn" data-rbq="" aria-label="Rulebook">Rules</button>' +
       '<button type="button" class="sb-btn" data-bar="menu" aria-label="Menu">&#9776;</button>';
     $('sbTable').innerHTML =
       '<div class="sb-seat sb-far">' + (prefs.peek ? handHtml(far) : '') + headHtml(far, false) + zonesHtml(far) + lanesHtml(far, false) + '</div>' +
@@ -390,7 +392,8 @@
       if (card.power != null && card.kind === 'Entity') stats.push('Power ' + esc(card.power));
       if (card.bounty != null && card.kind === 'Entity') stats.push('Bounty ' + richText(card.bounty));
       top += '<div class="sb-text"><h3>' + esc(card.name) + '</h3><p class="sb-type">' + esc(card.faction) + ' ' + esc(card.kind) + ' · ' + esc(card.type) + '</p>' +
-        '<p class="sb-stats">' + stats.join(' · ') + '</p><p>' + richText(card.text || '') + '</p></div>';
+        '<p class="sb-stats">' + stats.join(' · ') + '</p><p>' + richText(card.text || '') + '</p>' +
+        (window.RC_HELP ? RC_HELP.readHtml(card) : '') + '</div>';   // plain words, keyword reminders, rulebook
     } else {
       top = '<div class="sb-text"><h3>' + esc(c.fig.name) + '</h3><p class="sb-type">' + esc(c.fig.faction) + ' figment · power ' + esc(c.fig.power) + '</p></div>';
     }

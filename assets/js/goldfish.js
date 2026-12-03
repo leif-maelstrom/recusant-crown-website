@@ -21,6 +21,8 @@
 //   - pushes resolve hit by hit: each creature hits the opposing Leader
 //     (Heroic first), excess is lost unless Overload, marks last until end of
 //     turn, Flying can go any time, one anchor per side per push
+//   - Fortifications (A51): Walls enter at the Front, damage becomes -1
+//     counters, no power or hits, no unlocking or holding a lane open
 //   - Tales count chapters and loop; Quests remember their creature and
 //     fade if it leaves (the Bible's current lean on an open question)
 //
@@ -171,7 +173,7 @@
   // The player who completes the third lane may push that same turn.
   function checkUnlock() {
     if (!G || G.unlocked) return;
-    if ([0, 1, 2].every(function (l) { return laneIds(0, l).length && laneIds(1, l).length; })) {
+    if ([0, 1, 2].every(function (l) { return laneIds(0, l).filter(holds).length && laneIds(1, l).filter(holds).length; })) {
       G.unlocked = true;
       toast('All three lanes have creatures on both sides: pushes are unlocked.');
     }
@@ -188,6 +190,18 @@
   }
   function power(id) { return basePower(id) + (G.cards[id].pc || 0); }
   function isCreature(id) { var c = G.cards[id]; return !!c.fig || (info(id) || {}).kind === 'Entity'; }
+  // A51 (Magi, Dec 3): every Fortification is a Wall or an Emplacement. Walls
+  // always enter a lane at the Front, in front of any older Wall. Until the
+  // type lines say which, Ivory Keep is the only Wall. Fortifications take
+  // all damage as -1 counters, add no power, never hit unless a Strike says
+  // so, don't count for unlocking or holding a lane open, and only a
+  // creature Fortification (one with a Kind, A47) can move.
+  var WALLS = { 'Ivory Keep': 1 };
+  function isFort(id) { var card = info(id); return !!card && /Fortification/.test(card.type || ''); }
+  function isWall(id) { var card = info(id); return isFort(id) && (/\bWall\b/.test(card.type || '') || !!WALLS[card.name]); }
+  function hasKind(card) { return !!(card.type || '').split('\u00b7')[0].replace(/Fortification|Trap|Wall|Emplacement|,/g, '').trim(); }
+  function holds(id) { return isCreature(id) && !isFort(id); }
+  function movable(id) { return isCreature(id) && (!isFort(id) || hasKind(info(id))); }
 
   // Where a card is: { s, z, l, list }
   function locate(id) {
@@ -212,6 +226,7 @@
     return seat[z];
   }
 
+  function laneToLaneSame(from, dest, s) { return from && from.z === 'lane' && from.s === s && from.l === dest.l; }
   // Move a card. dest = { z, s (seat, for battlefield zones), l, top }.
   // Off-battlefield zones always use the owner's.
   function move(id, dest) {
@@ -229,7 +244,8 @@
       list.splice(0).forEach(function (old) { G.seats[G.cards[old].owner].fade.push(old); });
     }
     var at = dest.before ? list.indexOf(dest.before) : -1;
-    if (at >= 0) list.splice(at, 0, id); else if (dest.top) list.unshift(id); else list.push(id);
+    if (dest.z === 'lane' && isWall(id) && !laneToLaneSame(from, dest, s)) list.unshift(id);   // A51: Walls enter at the Front
+    else if (at >= 0) list.splice(at, 0, id); else if (dest.top) list.unshift(id); else list.push(id);
   }
 
   // A Quest whose creature leaves the battlefield fades (Rules Bible XVII
@@ -426,7 +442,7 @@
   }
   function laneTotal(s, l) {
     return G.seats[s].lanes[l].cards.reduce(function (n, id) {
-      var c = G.cards[id]; return n + (c.ex || c.pitch || !isCreature(id) ? 0 : power(id));
+      var c = G.cards[id]; return n + (c.ex || c.pitch || !isCreature(id) || isFort(id) ? 0 : power(id));
     }, 0);
   }
   function stepper(s, key, label, val, cls) {
@@ -567,7 +583,7 @@
       if (/Battleground/.test(card.type || '')) [0, 1, 2].forEach(function (l) { cv += btn('Battleground ' + (l + 1), 'cast', ' data-z="bg" data-s="' + mine + '" data-l="' + l + '"'); });
       if (/Rival/.test(card.type || '')) [0, 1, 2].forEach(function (l) { cv += btn('Their lane ' + (l + 1), 'cast', ' data-z="lane" data-s="' + other + '" data-l="' + l + '"'); });
       groups.push(['Cast (' + how + ')', cv]);
-      if (card.kind === 'Entity') groups.push(['Reserve ambush', '<p class="gf-dim gf-full">As your Act, set it face down in your Reserve (one at a time). Bring it in later with Maneuver: it is cast then, paying its cost and Blooming.</p>' + btn('Reserve face down', 'ambush')]);
+      if (card.kind === 'Entity' && !/Fortification/.test(card.type || '')) groups.push(['Reserve ambush', '<p class="gf-dim gf-full">As your Act, set it face down in your Reserve (one at a time). Bring it in later with Maneuver: it is cast then, paying its cost and Blooming.</p>' + btn('Reserve face down', 'ambush')]);
     }
     var mv = '';
     [0, 1, 2].forEach(function (l) { mv += btn('Lane ' + (l + 1), 'to', ' data-z="lane" data-s="' + mine + '" data-l="' + l + '"'); });
@@ -888,7 +904,9 @@
   function laneIds(s, l) { return G.seats[s].lanes[l].cards.filter(function (id) { return isCreature(id); }); }
   function has(id, word) { var card = info(id); return !!card && new RegExp('\\b' + word + '\\b').test(card.text || ''); }
   function buildSteps(a, l) {
-    var d = 1 - a, A = laneIds(a, l), B = laneIds(d, l), steps = [];
+    // Fortifications never hit unless a Strike says so (A51).
+    var strikes = function (id) { return !isFort(id) || /Strike/.test((info(id) || {}).text || ''); };
+    var d = 1 - a, A = laneIds(a, l).filter(strikes), B = laneIds(d, l).filter(strikes), steps = [];
     function alt(xs, ys, phase) {
       for (var i = 0; i < Math.max(xs.length, ys.length); i++) {
         if (xs[i]) steps.push({ s: a, id: xs[i], phase: phase });
@@ -905,7 +923,7 @@
   }
   function startPush(a, l) {
     if (!G.unlocked) { toast('No pushes yet: all three lanes need creatures on both sides first.'); return; }
-    if (!laneIds(1 - a, l).length) { toast("Can't push a lane with no opposing creatures."); return; }
+    if (!laneIds(1 - a, l).filter(holds).length) { toast("Can't push a lane with no opposing creatures (Fortifications don't hold a lane open)."); return; }
     var extra = !!G.fought;
     act(function () {
       if (!extra) useFight(a, 'push');
@@ -918,10 +936,12 @@
     var c = G.cards[id], w = c && locate(id);
     return !!(w && w.z === 'lane' && w.l === push.l && !c.shat);
   }
-  function canHit(id) { var c = G.cards[id]; return alive(id) && !c.ex && !c.pitch; }
+  // A Fortification's Strike fires, but it only hits if the Strike says so.
+  function fortHits(id) { return /Strike:[^.]*\b(deals?|damage|hits?)\b/i.test((info(id) || {}).text || ''); }
+  function canHit(id) { var c = G.cards[id]; return alive(id) && !c.ex && !c.pitch && (!isFort(id) || fortHits(id)); }
   // Who the next hit on side s lands on: a Heroic creature, else the Leader.
   function targetOn(s) {
-    var ids = laneIds(s, push.l).filter(function (id) { return !G.cards[id].shat; });
+    var ids = laneIds(s, push.l).filter(function (id) { return !G.cards[id].shat && !(push.skipEx && G.cards[id].ex); });
     return ids.filter(function (id) { return has(id, 'Heroic'); })[0] || ids[0] || null;
   }
   function skipGone() {
@@ -961,6 +981,17 @@
       var t = targetOn(def);
       if (!t) { breakAnchor(def, log); break; }
       var c = G.cards[t], need = Math.max(0, power(t) - (c.dmg || 0));
+      if (isFort(t)) {   // A51: all damage becomes -1 counters, which stay
+        c.pc = (c.pc || 0) - left;
+        if (power(t) <= 0) {   // F1 default: worn to 0 by a push, it shatters and pays Bounty
+          shatterInPush(t, st.s, log);
+          left -= need;
+          if (!overload) { if (left > 0) log.push(left + ' excess is lost.'); break; }
+          continue;
+        }
+        log.push(nameOf(t) + ' takes ' + left + ' as -1 counters (power now ' + power(t) + ').');
+        break;
+      }
       c.dmg = (c.dmg || 0) + left;
       if (c.dmg >= power(t)) {
         shatterInPush(t, st.s, log);
@@ -1005,9 +1036,11 @@
         h += '<p class="gf-dim">Fire its Strike by hand (tap the card for counters and moves), then it hits ' +
           (tgt ? esc(nameOf(tgt)) + (has(tgt, 'Heroic') ? ' (Heroic)' : ' (Leader)') + ', ' + (G.cards[tgt].dmg || 0) + ' of ' + power(tgt) + ' damage marked' : 'an empty side: one anchor breaks') + '.</p>' +
           '<p><span class="gf-step"><button type="button" data-pm="-1" aria-label="Hit less">&minus;</button><b>Hit ' + n + '</b><button type="button" data-pm="1" aria-label="Hit more">+</button></span> ' +
-          '<label class="gf-check"><input type="checkbox" data-pover' + (over ? ' checked' : '') + '> Overload</label></p>' +
+          '<label class="gf-check"><input type="checkbox" data-pover' + (over ? ' checked' : '') + '> Overload</label> ' +
+          '<label class="gf-check" title="An exhausted creature or Fortification can be hit or skipped"><input type="checkbox" data-pskip' + (push.skipEx ? ' checked' : '') + '> Skip exhausted</label></p>' +
           '<button type="button" class="btn" data-pq="hit">Hit, next</button> <button type="button" class="gf-mini" data-pq="skip">No hit, next</button>';
       } else if (st.phase === 'Aura') h += '<p class="gf-dim">Apply its Aura effect by hand now; it strikes later in its place.</p><button type="button" class="btn" data-pq="skip">Next</button>';
+      else if (isFort(st.id) && alive(st.id) && !c.ex) h += '<p class="gf-dim">Fire its Strike by hand. Fortifications don\'t hit unless their Strike says so.</p><button type="button" class="btn" data-pq="skip">Next</button>';
       else h += '<p class="gf-dim">It can\'t hit (exhausted or pitched).</p><button type="button" class="btn" data-pq="skip">Next</button>';
       h += '</div></div>';
       var fly = [];
@@ -1034,6 +1067,7 @@
   });
   document.addEventListener('change', function (e) {
     if (e.target.hasAttribute && e.target.hasAttribute('data-pover') && push) { push.over = e.target.checked; render(); }
+    if (e.target.hasAttribute && e.target.hasAttribute('data-pskip') && push) { push.skipEx = e.target.checked; render(); }
   });
 
   // ---- Effect steps (card-fx.js) ----
@@ -1188,7 +1222,7 @@
   // and cast (pay, Bloom) to any spot in any lane. Either is your Act.
   function maneuverSheet(s) {
     var seat = G.seats[s], mine = [];
-    seat.lanes.forEach(function (ln, l) { ln.cards.forEach(function (id) { if (G.cards[id].owner === s && isCreature(id)) mine.push({ id: id, l: l }); }); });
+    seat.lanes.forEach(function (ln, l) { ln.cards.forEach(function (id) { if (G.cards[id].owner === s && movable(id)) mine.push({ id: id, l: l }); }); });
     var amb = seat.reserve.filter(function (id) { return G.cards[id].amb; })[0];
     var h = '<div class="gf-sheet-body gf-wide"><h3>' + esc(seat.name) + ': Maneuver</h3>' +
       '<p class="gf-dim">Move one creature you own to the back of another lane. This is your Act.</p>' +

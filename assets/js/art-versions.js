@@ -199,7 +199,7 @@ window.RC_ART_V = {
   "0250-tindalosian-interceptor": "f4a28765",
   "0251-crow-gibbet": "7d274efa",
   "0252-patient-skitterskein": "e3fe600e",
-  "0253-glory-thief": "7316805b",
+  "0253-ill-gotten-glory": "7316805b",
   "0254-rooftop-lookout": "81626596",
   "0255-the-old-lag": "16b5498a",
   "0256-finale-filcher": "98d99cf2",

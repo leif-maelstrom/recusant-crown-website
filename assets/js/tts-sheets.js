@@ -6,9 +6,9 @@ window.RC_TTS = {
  "cols": 10,
  "rows": 7,
  "sheets": [
-  "assets/tts/fablemire-r2/sheet-1-bf747ae9.jpg",
+  "assets/tts/fablemire-r2/sheet-1-9a00b9f1.jpg",
   "assets/tts/fablemire-r2/sheet-2-50a48b9b.jpg",
-  "assets/tts/fablemire-r2/sheet-3-f6177a2e.jpg",
+  "assets/tts/fablemire-r2/sheet-3-21639563.jpg",
   "assets/tts/fablemire-r2/sheet-4-143b9163.jpg",
   "assets/tts/fablemire-r2/sheet-5-afeedc44.jpg"
  ],
@@ -71,7 +71,7 @@ window.RC_TTS = {
   "12": [
    0,
    11,
-   "Tooth Faerie"
+   "Deputized Tooth Collector"
   ],
   "13": [
    0,

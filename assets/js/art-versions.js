@@ -12,7 +12,6 @@ window.RC_ART_V = {
   "0009-axolotl-siltweaver": "6ecb1d0d",
   "0010-pagewing-shrike": "9829f2f1",
   "0011-passwall-panther": "ce150bd3",
-  "0012-tooth-faerie": "74e29734",
   "0013-laughing-crowd": "ade3db2f",
   "0014-haunting-stilldevil": "a936fe08",
   "0015-burblemarsh-dreamshaman": "b9871816",

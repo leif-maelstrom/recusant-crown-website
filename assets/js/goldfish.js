@@ -22,7 +22,8 @@
 //     (Heroic first), excess is lost unless Overload, marks last until end of
 //     turn, Flying can go any time, one anchor per side per push
 //   - Fortifications (A51): Walls enter at the Front, damage becomes -1
-//     counters, no power or hits, no unlocking or holding a lane open
+//     counters (worn to 0 they shatter and pay Bounty), no unlocking or
+//     holding a lane open; only creature Fortifications add power and hit
 //   - Tales count chapters and loop; Quests remember their creature and
 //     fade if it leaves (the Bible's current lean on an open question)
 //
@@ -200,6 +201,9 @@
   function isFort(id) { var card = info(id); return !!card && /Fortification/.test(card.type || ''); }
   function isWall(id) { var card = info(id); return isFort(id) && (/\bWall\b/.test(card.type || '') || !!WALLS[card.name]); }
   function hasKind(card) { return !!(card.type || '').split('\u00b7')[0].replace(/Fortification|Trap|Wall|Emplacement|,/g, '').trim(); }
+  // A creature Fortification (Ivory Keep) adds power and hits like any
+  // creature, by its keywords (Magi, Dec 3); the rest never do.
+  function inert(id) { return isFort(id) && !hasKind(info(id)); }
   function holds(id) { return isCreature(id) && !isFort(id); }
   function movable(id) { return isCreature(id) && (!isFort(id) || hasKind(info(id))); }
 
@@ -442,7 +446,7 @@
   }
   function laneTotal(s, l) {
     return G.seats[s].lanes[l].cards.reduce(function (n, id) {
-      var c = G.cards[id]; return n + (c.ex || c.pitch || !isCreature(id) || isFort(id) ? 0 : power(id));
+      var c = G.cards[id]; return n + (c.ex || c.pitch || !isCreature(id) || inert(id) ? 0 : power(id));
     }, 0);
   }
   function stepper(s, key, label, val, cls) {
@@ -905,7 +909,7 @@
   function has(id, word) { var card = info(id); return !!card && new RegExp('\\b' + word + '\\b').test(card.text || ''); }
   function buildSteps(a, l) {
     // Fortifications never hit unless a Strike says so (A51).
-    var strikes = function (id) { return !isFort(id) || /Strike/.test((info(id) || {}).text || ''); };
+    var strikes = function (id) { return !inert(id) || /Strike/.test((info(id) || {}).text || ''); };
     var d = 1 - a, A = laneIds(a, l).filter(strikes), B = laneIds(d, l).filter(strikes), steps = [];
     function alt(xs, ys, phase) {
       for (var i = 0; i < Math.max(xs.length, ys.length); i++) {
@@ -938,7 +942,11 @@
   }
   // A Fortification's Strike fires, but it only hits if the Strike says so.
   function fortHits(id) { return /Strike:[^.]*\b(deals?|damage|hits?)\b/i.test((info(id) || {}).text || ''); }
-  function canHit(id) { var c = G.cards[id]; return alive(id) && !c.ex && !c.pitch && (!isFort(id) || fortHits(id)); }
+  // Defender: hits only when its side is defending.
+  function canHit(id) {
+    var c = G.cards[id];
+    return alive(id) && !c.ex && !c.pitch && (!inert(id) || fortHits(id)) && !(has(id, 'Defender') && c && locate(id).s === push.a);
+  }
   // Who the next hit on side s lands on: a Heroic creature, else the Leader.
   function targetOn(s) {
     var ids = laneIds(s, push.l).filter(function (id) { return !G.cards[id].shat && !(push.skipEx && G.cards[id].ex); });
@@ -1040,7 +1048,8 @@
           '<label class="gf-check" title="An exhausted creature or Fortification can be hit or skipped"><input type="checkbox" data-pskip' + (push.skipEx ? ' checked' : '') + '> Skip exhausted</label></p>' +
           '<button type="button" class="btn" data-pq="hit">Hit, next</button> <button type="button" class="gf-mini" data-pq="skip">No hit, next</button>';
       } else if (st.phase === 'Aura') h += '<p class="gf-dim">Apply its Aura effect by hand now; it strikes later in its place.</p><button type="button" class="btn" data-pq="skip">Next</button>';
-      else if (isFort(st.id) && alive(st.id) && !c.ex) h += '<p class="gf-dim">Fire its Strike by hand. Fortifications don\'t hit unless their Strike says so.</p><button type="button" class="btn" data-pq="skip">Next</button>';
+      else if (alive(st.id) && !c.ex && has(st.id, 'Defender') && st.s === push.a) h += '<p class="gf-dim">Defender: it hits only when its side is defending.</p><button type="button" class="btn" data-pq="skip">Next</button>';
+      else if (inert(st.id) && alive(st.id) && !c.ex) h += '<p class="gf-dim">Fire its Strike by hand. Fortifications don\'t hit unless their Strike says so.</p><button type="button" class="btn" data-pq="skip">Next</button>';
       else h += '<p class="gf-dim">It can\'t hit (exhausted or pitched).</p><button type="button" class="btn" data-pq="skip">Next</button>';
       h += '</div></div>';
       var fly = [];

@@ -56,6 +56,33 @@
     return ('0000000' + h.toString(16)).slice(-8);
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // ---- Help for new players: keyword reminders and the rulebook ----
+  // RC_RULEBOOK (assets/js/rulebook-data.js) is built from the Player
+  // Rulebook by tools/build-rulebook.py: its sections, and its Keywords table.
+  var RB = window.RC_RULEBOOK || { sections: [], keywords: {} };
+  var KW_SKIP = { Leader: 1, Natural: 1, Reserve: 1 };   // too common as plain words
+  // Keywords on a card whose reminder text isn't printed with them.
+  function reminders(card) {
+    var t = (card && card.text) || '', out = [];
+    Object.keys(RB.keywords).forEach(function (k) {
+      if (KW_SKIP[k]) return;
+      var w = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (!new RegExp('\\b' + w + '\\b').test(t)) return;
+      if (new RegExp('\\b' + w + '\\b[^\\n(]{0,3}\\(').test(t)) return;   // its reminder is printed
+      out.push({ k: k, t: RB.keywords[k] });
+    });
+    return out;
+  }
+  function intentOf(card) { var fx = card && (window.RC_CARD_FX || {})[card.number]; return fx && fx.intent || ''; }
+  // Hover text: what the card does in plain words, plus missing reminders.
+  function hoverText(card) {
+    var bits = [card.name];
+    var how = intentOf(card);
+    if (how) bits.push('What it does: ' + how);
+    reminders(card).forEach(function (r) { bits.push(r.k + ': ' + r.t); });
+    return bits.join('\n\n');
+  }
+
   function store(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* private mode */ } }
   function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function shuffle(a) {
@@ -436,7 +463,7 @@
     if (questOf[id]) chips += '<span class="gf-chip gf-role">' + esc(questOf[id]) + '</span>';
     if (picking && picking.ids.indexOf(id) >= 0) cls += ' gf-picked';
     if (picking && picking.id === id) cls += ' gf-picking';
-    return '<button type="button" class="' + cls + '" data-id="' + id + '" title="' + esc(c.down ? 'Face-down card' : nameOf(id)) + '">' + face + chips + '</button>';
+    return '<button type="button" class="' + cls + '" data-id="' + id + '" title="' + esc(c.down ? 'Face-down card' : info(id) ? hoverText(info(id)) : nameOf(id)) + '">' + face + chips + '</button>';
   }
   function pile(s, z, label) {
     var list = G.seats[s][z], top = list[list.length - 1];
@@ -503,6 +530,7 @@
       '<span class="gf-acts' + ((G.acted || 0) > 1 || (G.fought || 0) > 1 ? ' gf-bad' : '') + '" title="Each turn you must Act once and must Fight or Rest once (Rest: Recover, Meditate or Clear Mind), in either order. Flourishes, Rush and card instructions are free.">' + esc(G.seats[G.active].name) + ': Act ' + (G.acted ? (G.acted > 1 ? 'used ' + G.acted + 'x' : 'used') : 'free') +
         ' &middot; Fight ' + (G.fought ? (G.fightAs === 'rest' ? 'rested' : 'pushed') + (G.fought > 1 ? ' ' + G.fought + 'x' : '') : 'free') + '</span>' +
       (G.unlocked ? '' : '<span class="gf-acts" title="A50: pushes unlock once all three lanes have creatures on both sides">Lanes locked</span>') +
+      '<button type="button" class="btn" data-bar="rules">Rulebook</button>' +
       '<button type="button" class="btn" data-bar="quit">New game</button>' +
       (picking ? '<div class="gf-pickbar"><b>' + esc(nameOf(picking.id)) + ':</b> ' + esc(picking.prompt) + ' <span class="gf-dim">' + esc(picking.ids.map(nameOf).join(', ') || 'nothing picked yet') + '</span> ' +
         '<button type="button" class="gf-mini" data-bar="pickdone">Done</button><button type="button" class="gf-mini" data-bar="pickskip">Skip</button></div>' : '');
@@ -543,6 +571,14 @@
     var sub = esc(G.seats[c.owner].name) + (c.owner !== mine && onField ? ', controlled by ' + esc(G.seats[mine].name) : '') + ' &middot; ' + ZONE_NAME[where.z] + (where.l != null ? ' ' + (where.l + 1) : '');
     var h = '<h3>' + title + '</h3><p class="gf-dim">' + sub + (onField && isCreature(id) ? ' &middot; power ' + power(id) : '') + '</p>';
     var groups = [];
+    if (card && !(where.z === 'anchor' && !revealAnchor)) {
+      var rem = reminders(card), how = intentOf(card);
+      groups.push(['Read the card', '<div class="gf-read gf-full"><p class="gf-read-type">' + esc(card.type || '') + '</p>' +
+        '<p class="gf-read-text">' + esc(card.text || '').replace(/\n/g, '<br>') + '</p>' +
+        (how ? '<p><b>What it does:</b> ' + esc(how) + '</p>' : '') +
+        (rem.length ? '<dl class="gf-kw">' + rem.map(function (r) { return '<dt>' + esc(r.k) + '</dt><dd>' + esc(r.t) + '</dd>'; }).join('') + '</dl>' : '') + '</div>' +
+        rem.map(function (r) { return btn('Rulebook: ' + esc(r.k), 'rb', ' data-q="' + esc(r.k) + '"'); }).join('') + btn('Open the rulebook', 'rb', ' data-q=""')]);
+    }
     if (where.z === 'anchor') {
       groups.push(['Anchor', btn('Break it', 'break') + (revealAnchor ? '' : btn('Peek', 'peek'))]);
     }
@@ -574,13 +610,13 @@
     if (fx && fx.intent) {
       var runs = (fx.fx || []).map(function (t, i) { return btn('Run: ' + esc(t.on), 'fx', ' data-i="' + i + '"'); }).join('');
       var stale = fx.src && fx.src !== textHash(card.text) ? '<b>The printed text changed after these steps were written, so check them against the card.</b><br>' : '';
-      groups.push(['Intended text (draft)', '<p class="gf-dim gf-full">' + stale + esc(fx.intent) + (fx.guess ? '<br><i>Unsure: ' + esc(fx.guess) + '</i>' : '') + '</p>' + runs]);
+      if (runs || stale || fx.guess) groups.push(['Table steps (draft)', '<p class="gf-dim gf-full">' + stale + (fx.guess ? '<i>Unsure: ' + esc(fx.guess) + '</i>' : '') + '</p>' + runs]);
     }
     if (where.z === 'hand' && card) {
       var plan = payPlan(c.owner, card, 0), cv = '';
       var how = typeof card.cost !== 'number' ? 'cost X (you choose)' : plan.ok ? 'pays ' + payText(plan) : "can't pay: " + plan.why;
       if (card.kind === 'Entity' && card.bloom) how += ', Blooms +' + card.bloom + ' ' + RES_OF[card.faction];
-      if (!isFlourish(card)) how += ', uses the action'; else how += ', Flourish: no action';
+      if (!isFlourish(card)) how += ', uses your Act'; else how += ', Flourish: free';
       [0, 1, 2].forEach(function (l) { cv += btn('Lane ' + (l + 1), 'cast', ' data-z="lane" data-s="' + mine + '" data-l="' + l + '"'); });
       [0, 1, 2].forEach(function (l) { cv += btn('Lane ' + (l + 1) + ' front', 'cast', ' data-z="lane" data-s="' + mine + '" data-l="' + l + '" data-top="1"'); });
       cv += btn('Spell zone', 'cast', ' data-z="spell" data-s="' + mine + '"') + btn('Reserve', 'cast', ' data-z="reserve" data-s="' + mine + '"');
@@ -628,6 +664,7 @@
       return;
     }
     if (a === 'pick') { closeSheet(); startPick(id); return; }
+    if (a === 'rb') { rulebookSheet(b.dataset.q || ''); return; }
     if (a === 'ambush') {
       var held = G.seats[c.owner].reserve.filter(function (r) { return G.cards[r].amb; });
       if (held.length) { toast(G.seats[c.owner].name + ' already has a face-down Reserve creature (' + nameOf(held[0]) + ').'); return; }
@@ -719,6 +756,31 @@
       else if (a === 'cycle') { cycle(s); toast(seat.name + ': Fade cycled into the Dream.'); }
     });
     pileSheet(s, 'dream');
+  }
+
+  // The Player Rulebook, searchable. A search opens every section that
+  // mentions the words and hides the rest.
+  function rulebookSheet(q) {
+    openSheet('<div class="gf-sheet-body gf-wide gf-rules"><h3>Rulebook</h3>' +
+      '<input type="search" id="gfRbQ" placeholder="Look something up: Overload, Maneuver, Bounty..." value="' + esc(q) + '">' +
+      '<p class="gf-dim" id="gfRbN"></p><div id="gfRbList">' + RB.sections.map(function (sec, i) {
+        return '<details data-i="' + i + '" class="gf-rb-l' + sec.level + '"><summary>' + esc(sec.title) + '</summary><div class="gf-rb-body">' + sec.html + '</div></details>';
+      }).join('') + '</div></div>');
+    var input = $('gfRbQ'), list = $('gfRbList');
+    function filter() {
+      var words = input.value.toLowerCase().split(/\s+/).filter(Boolean), n = 0;
+      [].forEach.call(list.children, function (d) {
+        var sec = RB.sections[+d.dataset.i], hay = (sec.title + ' ' + sec.html.replace(/<[^>]+>/g, ' ')).toLowerCase();
+        var hit = words.every(function (w) { return hay.indexOf(w) >= 0; });
+        d.hidden = words.length > 0 && !hit;
+        d.open = words.length > 0 && hit;
+        if (hit) n++;
+      });
+      $('gfRbN').textContent = words.length ? (n ? n + ' section' + (n === 1 ? '' : 's') + ' mention that.' : 'Nothing found. Try one word.') : 'Tap a section to open it, or search.';
+    }
+    input.addEventListener('input', filter);
+    filter();
+    if (!q) input.focus();
   }
 
   // Recover and Meditate can be your Act, or your Rest (instead of Fight).
@@ -859,6 +921,7 @@
     var t = e.target.closest('[data-bar]'); if (!t) return;
     var a = t.dataset.bar;
     if (a === 'spin') spin();
+    else if (a === 'rules') rulebookSheet('');
     else if (a === 'undo') { if (undo.length) { var u = JSON.parse(undo.pop()); G = u.G; push = u.push; commit(); } }
     else if (a === 'pickdone' || a === 'pickskip') { finishPick(a === 'pickdone'); }
     else if (a === 'end') {

@@ -2790,3 +2790,20 @@ button.btn {
 @media (max-width: 700px) { .gf-push-dmg { grid-template-columns: 1fr; } .gf-push-card .gf-card { width: 80px; } }
 .gf-todo { margin: 0.2rem 0 0 1.2rem; line-height: 1.45; }
 .gf-chip.gf-dmg { top: auto; bottom: 2px; left: auto; right: 2px; color: #e0806f; }
+.gf-read { background: rgba(0,0,0,0.25); border-radius: 6px; padding: 0.5rem 0.7rem; font-size: 0.95rem; line-height: 1.45; }
+.gf-read p { margin: 0 0 0.5rem; }
+.gf-read-type { color: var(--muted); font-size: 0.85rem; }
+.gf-read-text { color: var(--text); }
+.gf-kw { margin: 0.4rem 0 0; font-size: 0.88rem; }
+.gf-kw dt { color: var(--gold); font-weight: bold; }
+.gf-kw dd { margin: 0 0 0.4rem 0.8rem; color: var(--muted); }
+.gf-rules input[type=search] { width: 100%; box-sizing: border-box; padding: 0.5rem; font: inherit; margin-bottom: 0.3rem; }
+.gf-rules details { border-bottom: 1px solid rgba(255,255,255,0.08); padding: 0.3rem 0; }
+.gf-rules summary { cursor: pointer; color: var(--gold); font-family: Cinzel, Georgia, serif; }
+.gf-rules .gf-rb-l1 > summary { font-size: 1.05rem; }
+.gf-rules .gf-rb-l3 > summary { font-size: 0.9rem; padding-left: 1rem; }
+.gf-rb-body { font-size: 0.92rem; line-height: 1.5; overflow-x: auto; }
+.gf-rb-body table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+.gf-rb-body td, .gf-rb-body th { border: 1px solid rgba(255,255,255,0.12); padding: 0.25rem 0.4rem; vertical-align: top; text-align: left; }
+.gf-rb-body blockquote { margin: 0.4rem 0; padding-left: 0.7rem; border-left: 3px solid var(--gold); color: var(--muted); }
+.gf-rb-body p { margin: 0 0 0.55rem; }

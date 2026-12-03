@@ -10,7 +10,17 @@
 //   - Recover readies everything a seat controls (VIII)
 //   - casting pays the cost by the Clarity rules (IV) and a cast creature
 //     Blooms, so it nets its Bloom minus its cost
-//   - Maneuver moves creatures you own from one lane to the back of another
+//   - turns are Act + Fight (A48): one Act (cast, Maneuver, set a trap,
+//     reserve a face-down creature, Meditate, Recover) and one Fight (a push,
+//     or Rest: Recover, Meditate or Clear Mind instead), in either order;
+//     both are required, so End turn asks before skipping one
+//   - no pushes until all three lanes have had creatures on both sides (A50);
+//     the seat going second starts with 1 Clarity (A49)
+//   - Maneuver moves one creature you own to the back of another lane, or
+//     brings in the face-down Reserve creature, cast to any spot
+//   - pushes resolve hit by hit: each creature hits the opposing Leader
+//     (Heroic first), excess is lost unless Overload, marks last until end of
+//     turn, Flying can go any time, one anchor per side per push
 //   - Tales count chapters and loop; Quests remember their creature and
 //     fade if it leaves (the Bible's current lean on an open question)
 //
@@ -143,11 +153,29 @@
     });
     G.active = G.view = Math.random() < 0.5 ? 0 : 1;
     undo = [];
-    toast(G.seats[G.active].name + ' goes first.');
+    // A49: the seat going second ("on the Bloom") starts with 1 Clarity of
+    // its choice of faction resource. Default: the deck's main faction.
+    var second = 1 - G.active, count = {};
+    Object.keys(G.cards).forEach(function (id) {
+      var c = G.cards[id], card = byNum[c.num];
+      if (c.owner === second && card && card.faction !== 'Essence' && RES_OF[card.faction]) count[RES_OF[card.faction]] = (count[RES_OF[card.faction]] || 0) + 1;
+    });
+    var r2 = Object.keys(count).sort(function (x, y) { return count[y] - count[x]; })[0] || 'Essence';
+    G.seats[second].res[r2] += 1;
+    toast(G.seats[G.active].name + ' goes first. ' + G.seats[second].name + ' goes second and starts with 1 ' + r2 + ' (use the steppers to pick another faction resource).');
   }
 
-  function snap() { undo.push(JSON.stringify(G)); if (undo.length > 40) undo.shift(); }
-  function commit() { store(GAME_KEY, G); render(); }
+  function snap() { undo.push(JSON.stringify({ G: G, push: push })); if (undo.length > 40) undo.shift(); }
+  function commit() { checkUnlock(); store(GAME_KEY, G); render(); }
+  // A50: no pushes until all three lanes have had creatures on both sides.
+  // The player who completes the third lane may push that same turn.
+  function checkUnlock() {
+    if (!G || G.unlocked) return;
+    if ([0, 1, 2].every(function (l) { return laneIds(0, l).length && laneIds(1, l).length; })) {
+      G.unlocked = true;
+      toast('All three lanes have creatures on both sides: pushes are unlocked.');
+    }
+  }
   function act(fn) { snap(); fn(); commit(); }
 
   function info(id) { var c = G.cards[id]; return c.fig ? null : byNum[c.num]; }
@@ -192,7 +220,7 @@
     var s = BATTLEFIELD[dest.z] || dest.z === 'anchor' ? (dest.s == null ? c.owner : dest.s) : c.owner;
     var laneToLane = from && from.z === 'lane' && dest.z === 'lane';
     if (!(from && from.z === 'lane' && dest.z === 'lane')) c.shat = false;
-    if (!laneToLane) { c.pc = 0; c.doom = 0; c.gen = 0; c.pitch = false; c.ch = 0; c.track = null; c.tg = null; }
+    if (!laneToLane) { c.pc = 0; c.doom = 0; c.gen = 0; c.pitch = false; c.ch = 0; c.track = null; c.tg = null; c.amb = false; c.dmg = 0; }
     if (!BATTLEFIELD[dest.z]) questsLose(id);
     if (!BATTLEFIELD[dest.z]) { c.ex = false; c.down = false; }
     if (c.fig && !BATTLEFIELD[dest.z]) { delete G.cards[id]; toast(c.fig.name + ' (figment) leaves the game.'); return; }
@@ -257,12 +285,16 @@
     ['Essence'].concat(RES).forEach(function (k) { var t = Math.min(left, pool[k]); pool[k] -= t; left -= t; });
     return left === 0;
   }
+  // A48: each turn you may Act once and Fight once, in either order. Fight is
+  // a push, or Rest (Recover, Meditate or Clear Mind) instead. Card-granted pushes (Rush)
+  // and anything a card tells you to do are free (A45).
   function useAction(s) { if (G.active === s) G.acted = (G.acted || 0) + 1; }
+  function useFight(s, how) { if (G.active === s) { G.fought = (G.fought || 0) + 1; G.fightAs = how; } }
 
   function castCard(id, dest) {
     var c = G.cards[id], card = info(id);
     if (!card) { act(function () { move(id, dest); }); return true; }
-    var s = c.owner, x = 0;
+    var s = c.owner, x = 0, wasAmb = !!c.amb;
     if (typeof card.cost !== 'number') {
       x = parseInt(window.prompt('Choose X for ' + card.name + ':', '1'), 10);
       if (isNaN(x) || x < 0) return false;
@@ -275,6 +307,7 @@
       if (Object.keys(plan.pay).length) bits.push('paid ' + payText(plan));
       if (card.kind === 'Entity' && card.bloom) { pool[RES_OF[card.faction]] += card.bloom; bits.push('Bloomed +' + card.bloom + ' ' + RES_OF[card.faction]); }
       move(id, dest);
+      if (wasAmb) c.down = false;
       if (!isFlourish(card)) useAction(s);
       if (/\bTale\b/.test(card.type)) c.ch = 0;
       toast(card.name + ' is cast' + (bits.length ? ': ' + bits.join(', ') : '') + '.');
@@ -376,6 +409,8 @@
     if (c.doom) chips += '<span class="gf-chip gf-doom">Doom ' + c.doom + '</span>';
     if (c.gen) chips += '<span class="gf-chip">&#9679; ' + c.gen + '</span>';
     if (c.pitch) chips += '<span class="gf-chip gf-pitch">Pitch</span>';
+    if (c.dmg && !c.shat) chips += '<span class="gf-chip gf-dmg">' + c.dmg + ' dmg</span>';
+    if (c.amb) chips += '<span class="gf-chip gf-role">Ambush</span>';
     var card = info(id);
     if (card && /\bTale\b/.test(card.type)) chips += '<span class="gf-chip gf-tale">Ch ' + (c.ch || 0) + '/' + chapters(card).length + '</span>';
     if (questOf[id]) chips += '<span class="gf-chip gf-role">' + esc(questOf[id]) + '</span>';
@@ -407,6 +442,8 @@
       stepper(s, 'majesty', 'Majesty', seat.majesty, 'gf-maj') + stepper(s, 'madness', 'Madness', seat.madness) +
       RES.map(function (r) { return stepper(s, 'res.' + r, r, seat.res[r], 'gf-r-' + r); }).join('') +
       '<button type="button" class="gf-mini" data-recover="' + s + '">Recover</button>' +
+      '<button type="button" class="gf-mini" data-meditate="' + s + '">Meditate</button>' +
+      '<button type="button" class="gf-mini" data-clear="' + s + '">Clear Mind</button>' +
       '<button type="button" class="gf-mini" data-maneuver="' + s + '">Maneuver</button>' +
       '<button type="button" class="gf-mini" data-figment="' + s + '">Make figment</button></div>';
     var piles = '<div class="gf-piles">' + pile(s, 'dream', 'Dream') + pile(s, 'fade', 'Fade') + pile(s, 'obl', 'Oblivion') + '</div>';
@@ -417,7 +454,7 @@
       var ln = seat.lanes[l];
       return '<div class="gf-lane" data-zone="lane" data-seat="' + s + '" data-lane="' + l + '">' +
         '<h4>Lane ' + (l + 1) + ' <span class="gf-total" title="Power from ready creatures">' + laneTotal(s, l) + ' power</span>' +
-        (s === G.active && !push ? ' <button type="button" class="gf-mini gf-pushbtn" data-push="' + l + '">Push</button>' : '') + '</h4>' +
+        (s === G.active && !push ? (G.unlocked ? ' <button type="button" class="gf-mini gf-pushbtn" data-push="' + l + '">Push</button>' : ' <span class="gf-dim" title="No pushes until all three lanes have creatures on both sides">locked</span>') : '') + '</h4>' +
         '<div class="gf-lane-cards">' + ln.cards.map(function (id) { return cardHtml(id); }).join('') + '</div>' +
         (ln.bg.length ? '<div class="gf-bg">' + ln.bg.map(function (id) { return cardHtml(id); }).join('') + '</div>' : '') +
         '<div class="gf-anchors">' + ln.anchors.map(function (id) { return '<button type="button" class="gf-card gf-anchor" data-id="' + id + '" title="Dream Anchor"><div class="gf-back"></div></button>'; }).join('') +
@@ -443,7 +480,9 @@
       '<button type="button" class="btn" data-bar="undo"' + (undo.length ? '' : ' disabled') + '>Undo</button>' +
       '<label class="gf-check"><input type="checkbox" data-bar="auto"' + (G.autoSpin ? ' checked' : '') + '> Spin at end of turn</label>' +
       '<label class="gf-check" title="Colored costs: pay 1 of the faction, then Essence before more of the faction"><input type="checkbox" data-bar="essfirst"' + (G.essenceFirst ? ' checked' : '') + '> Pay with Essence first</label>' +
-      '<span class="gf-acts' + ((G.acted || 0) > 1 ? ' gf-bad' : '') + '" title="One action a turn; Flourishes and card instructions are free">' + esc(G.seats[G.active].name) + ': ' + (G.acted ? (G.acted > 1 ? G.acted + ' actions used' : 'action used') : 'action free') + '</span>' +
+      '<span class="gf-acts' + ((G.acted || 0) > 1 || (G.fought || 0) > 1 ? ' gf-bad' : '') + '" title="Each turn you must Act once and must Fight or Rest once (Rest: Recover, Meditate or Clear Mind), in either order. Flourishes, Rush and card instructions are free.">' + esc(G.seats[G.active].name) + ': Act ' + (G.acted ? (G.acted > 1 ? 'used ' + G.acted + 'x' : 'used') : 'free') +
+        ' &middot; Fight ' + (G.fought ? (G.fightAs === 'rest' ? 'rested' : 'pushed') + (G.fought > 1 ? ' ' + G.fought + 'x' : '') : 'free') + '</span>' +
+      (G.unlocked ? '' : '<span class="gf-acts" title="A50: pushes unlock once all three lanes have creatures on both sides">Lanes locked</span>') +
       '<button type="button" class="btn" data-bar="quit">New game</button>' +
       (picking ? '<div class="gf-pickbar"><b>' + esc(nameOf(picking.id)) + ':</b> ' + esc(picking.prompt) + ' <span class="gf-dim">' + esc(picking.ids.map(nameOf).join(', ') || 'nothing picked yet') + '</span> ' +
         '<button type="button" class="gf-mini" data-bar="pickdone">Done</button><button type="button" class="gf-mini" data-bar="pickskip">Skip</button></div>' : '');
@@ -528,6 +567,7 @@
       if (/Battleground/.test(card.type || '')) [0, 1, 2].forEach(function (l) { cv += btn('Battleground ' + (l + 1), 'cast', ' data-z="bg" data-s="' + mine + '" data-l="' + l + '"'); });
       if (/Rival/.test(card.type || '')) [0, 1, 2].forEach(function (l) { cv += btn('Their lane ' + (l + 1), 'cast', ' data-z="lane" data-s="' + other + '" data-l="' + l + '"'); });
       groups.push(['Cast (' + how + ')', cv]);
+      if (card.kind === 'Entity') groups.push(['Reserve ambush', '<p class="gf-dim gf-full">As your Act, set it face down in your Reserve (one at a time). Bring it in later with Maneuver: it is cast then, paying its cost and Blooming.</p>' + btn('Reserve face down', 'ambush')]);
     }
     var mv = '';
     [0, 1, 2].forEach(function (l) { mv += btn('Lane ' + (l + 1), 'to', ' data-z="lane" data-s="' + mine + '" data-l="' + l + '"'); });
@@ -568,6 +608,18 @@
       return;
     }
     if (a === 'pick') { closeSheet(); startPick(id); return; }
+    if (a === 'ambush') {
+      var held = G.seats[c.owner].reserve.filter(function (r) { return G.cards[r].amb; });
+      if (held.length) { toast(G.seats[c.owner].name + ' already has a face-down Reserve creature (' + nameOf(held[0]) + ').'); return; }
+      act(function () {
+        move(id, { z: 'reserve', s: c.owner });
+        c.down = true; c.amb = true;
+        useAction(c.owner);
+        toast(G.seats[c.owner].name + ' reserves a creature face down.');
+      });
+      closeSheet();
+      return;
+    }
     if (a === 'shatter') { shatterSheet(id); return; }
     if (a === 'fx') { runFx(id, +b.dataset.i); return; }
     act(function () {
@@ -638,18 +690,64 @@
   }
   function pileAction(s, a, b) {
     if (a === 'look') { lookSheet(s, b.dataset.n); return; }
+    if (a === 'meditate') { restSheet(s, 'meditate'); return; }
     act(function () {
       var seat = G.seats[s];
       if (a === 'draw') draw(s);
-      else if (a === 'meditate') {
-        useAction(s);
-        if (seat.hand.length >= handSize(s) && !seat.madness) toast('Hand is already full.');
-        while (seat.hand.length < handSize(s) && draw(s, true)) { /* refill */ }
-      } else if (a === 'mill') { if (seat.dream.length) seat.fade.push(seat.dream.shift()); }
+      else if (a === 'mill') { if (seat.dream.length) seat.fade.push(seat.dream.shift()); }
       else if (a === 'shuffle') { shuffle(seat.dream); toast(seat.name + "'s Dream is shuffled."); }
       else if (a === 'cycle') { cycle(s); toast(seat.name + ': Fade cycled into the Dream.'); }
     });
     pileSheet(s, 'dream');
+  }
+
+  // Recover and Meditate can be your Act, or your Rest (instead of Fight).
+  function restSheet(s, kind) {
+    var seat = G.seats[s], label = kind === 'recover' ? 'Recover' : 'Meditate';
+    var what = kind === 'recover' ? 'Ready everything you control.' : 'Refill your hand to ' + handSize(s) + '.';
+    openSheet('<div class="gf-sheet-body"><h3>' + esc(seat.name) + ': ' + label + '</h3><p class="gf-dim">' + what +
+      ' It can be your Act, or your Rest, which takes the place of your Fight (no push this turn).</p><div class="gf-group"><div>' +
+      '<button type="button" class="gf-act" data-rest="act">' + label + ' as your Act</button>' +
+      '<button type="button" class="gf-act" data-rest="rest">' + label + ' as Rest (instead of Fight)</button>' +
+      '<button type="button" class="gf-act" data-rest="free">' + label + ' (a card says so: free)</button></div></div></div>');
+    $('gfSheetBox').querySelector('.gf-sheet-body').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rest]'); if (!b) return;
+      var how = b.dataset.rest;
+      closeSheet();
+      act(function () {
+        if (kind === 'recover') {
+          var all = seat.spell.concat(seat.reserve);
+          seat.lanes.forEach(function (ln) { all = all.concat(ln.cards, ln.bg); });
+          all.forEach(function (id) { if (!G.cards[id].shat) G.cards[id].ex = false; });
+          toast(seat.name + ' recovers: everything is ready.');
+        } else {
+          if (seat.hand.length >= handSize(s) && !seat.madness) toast('Hand is already full.');
+          while (seat.hand.length < handSize(s) && draw(s, true)) { /* refill */ }
+        }
+        if (how === 'act') useAction(s); else if (how === 'rest') useFight(s, 'rest');
+      });
+    });
+  }
+
+  // Clear Mind (Magi, Dec 2): a Rest option. Put any number of cards from
+  // your hand into your Fade; Meditate later to refill.
+  function clearMindSheet(s) {
+    var seat = G.seats[s];
+    openSheet('<div class="gf-sheet-body gf-wide"><h3>' + esc(seat.name) + ': Clear Mind</h3><p class="gf-dim">Your Rest (instead of Fight): put any number of cards from your hand into your Fade.</p>' +
+      '<form id="gfClearForm" class="gf-form"><div class="gf-full gf-mlist">' + (seat.hand.length ? seat.hand.map(function (id) {
+        return '<label class="gf-tick"><input type="checkbox" value="' + id + '"> ' + esc(nameOf(id)) + '</label>';
+      }).join('') : '<span class="gf-dim">Your hand is empty.</span>') + '</div><button class="btn" type="submit">Clear Mind</button></form></div>');
+    var f = $('gfClearForm');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var ids = [].slice.call(f.querySelectorAll('input:checked')).map(function (x) { return x.value; });
+      act(function () {
+        ids.forEach(function (id) { move(id, { z: 'fade' }); });
+        useFight(s, 'rest');
+        toast(seat.name + ' clears their mind: ' + ids.length + ' card' + (ids.length === 1 ? '' : 's') + ' to the Fade.');
+      });
+      closeSheet();
+    });
   }
 
   function figmentSheet(s) {
@@ -711,18 +809,9 @@
       if (k === 'majesty' && G.seats[s].majesty >= 7) toast(G.seats[s].name + ' reaches 7 Majesty and wins!');
       return;
     }
-    if ((t = e.target.closest('[data-recover]'))) {
-      var rs = +t.dataset.recover;
-      act(function () {
-        var seat = G.seats[rs];
-        var all = seat.spell.concat(seat.reserve);
-        seat.lanes.forEach(function (ln) { all = all.concat(ln.cards, ln.bg); });
-        all.forEach(function (id) { if (!G.cards[id].shat) G.cards[id].ex = false; });
-        useAction(rs);
-        toast(seat.name + ' recovers: everything is ready.');
-      });
-      return;
-    }
+    if ((t = e.target.closest('[data-recover]'))) { restSheet(+t.dataset.recover, 'recover'); return; }
+    if ((t = e.target.closest('[data-meditate]'))) { restSheet(+t.dataset.meditate, 'meditate'); return; }
+    if ((t = e.target.closest('[data-clear]'))) { clearMindSheet(+t.dataset.clear); return; }
     if ((t = e.target.closest('[data-figment]'))) { figmentSheet(+t.dataset.figment); return; }
     if ((t = e.target.closest('[data-pile]'))) { pileSheet(+t.dataset.seat, t.dataset.pile); return; }
     if ((t = e.target.closest('.gf-card[data-id]'))) { cardSheet(t.dataset.id); }
@@ -750,10 +839,14 @@
     var t = e.target.closest('[data-bar]'); if (!t) return;
     var a = t.dataset.bar;
     if (a === 'spin') spin();
-    else if (a === 'undo') { if (undo.length) { G = JSON.parse(undo.pop()); commit(); } }
+    else if (a === 'undo') { if (undo.length) { var u = JSON.parse(undo.pop()); G = u.G; push = u.push; commit(); } }
     else if (a === 'pickdone' || a === 'pickskip') { finishPick(a === 'pickdone'); }
     else if (a === 'end') {
       var s = G.seats[G.active];
+      var owed = [];   // Magi, Dec 2: you must Act, and you must Fight or Rest
+      if (!G.acted) owed.push('Act');
+      if (!G.fought) owed.push('Fight or Rest');
+      if (owed.length && !window.confirm(s.name + ' has not used their ' + owed.join(' or ') + ' this turn, and every turn must have both. End the turn anyway?')) return;
       if (s.hand.length > handSize(G.active)) toast(s.name + ' holds ' + s.hand.length + ' cards: discard down to ' + handSize(G.active) + '.');
       act(function () {
         var gone = [];
@@ -766,7 +859,9 @@
           move(id, { z: doomed ? 'obl' : 'fade' });
         });
         if (gone.length) toast('End of turn: ' + gone.join(', ') + ' fade.');
-        G.active = 1 - G.active; G.turn += 1; G.acted = 0;
+        Object.keys(G.cards).forEach(function (id) { G.cards[id].dmg = 0; });   // damage marks last until end of turn
+        G.active = 1 - G.active; G.turn += 1; G.acted = 0; G.fought = 0; G.fightAs = null;
+        push = null;
       });
       if (G.autoSpin && G.view !== G.active) spin();
     } else if (a === 'quit') {
@@ -779,15 +874,17 @@
     if (e.target.dataset.bar === 'essfirst') { G.essenceFirst = e.target.checked; store(GAME_KEY, G); }
   });
 
-  // ---- Push helper (Rules Bible IX) ----
+  // ---- Push helper (A48, Rules Bible IX) ----
   // Walks the lane stack: Auras, then Vanguard, then Leaders and the rest
   // front to back, alternating attacker first, then Rearguard. Each step
-  // shows the card's text; you resolve it by hand (the card sheet is a tap
-  // away) and the helper adds its power to its side's Push Damage pool, read
-  // at that moment so counters from earlier strikes count. Then damage is
-  // assigned (Heroic first, once per creature), creatures that take damage
-  // equal to their power shatter, Bounty is paid, and overflow breaks an
-  // anchor. The push sits in memory; Undo takes back the damage.
+  // shows the card's text; you do its Strike by hand (the card sheet is a
+  // tap away), then it hits the opposing Leader for its power, read at that
+  // moment so counters from earlier strikes count. A Heroic creature is hit
+  // before the Leader. Excess is lost unless it's Overload damage, which
+  // carries on to the next creature. Damage marks last until end of turn, so
+  // two small hits can shatter a big creature. A Flying creature may resolve
+  // at any point. A hit into a side with no creatures left breaks one anchor,
+  // at most once per side per push. Every hit is undoable.
   function laneIds(s, l) { return G.seats[s].lanes[l].cards.filter(function (id) { return isCreature(id); }); }
   function has(id, word) { var card = info(id); return !!card && new RegExp('\\b' + word + '\\b').test(card.text || ''); }
   function buildSteps(a, l) {
@@ -807,119 +904,136 @@
     return steps;
   }
   function startPush(a, l) {
+    if (!G.unlocked) { toast('No pushes yet: all three lanes need creatures on both sides first.'); return; }
     if (!laneIds(1 - a, l).length) { toast("Can't push a lane with no opposing creatures."); return; }
-    act(function () { useAction(a); });
-    push = { a: a, l: l, steps: buildSteps(a, l), i: 0, pool: [0, 0], log: ['Push on lane ' + (l + 1) + ' by ' + G.seats[a].name + '.'], stage: 'stack' };
-    render();
+    var extra = !!G.fought;
+    act(function () {
+      if (!extra) useFight(a, 'push');
+      push = { a: a, l: l, steps: buildSteps(a, l), i: 0, mod: 0, broke: [false, false], log: ['Push on lane ' + (l + 1) + ' by ' + G.seats[a].name + '.'], stage: 'stack' };
+      skipGone();
+    });
+    if (extra) toast('Fight is already used this turn: this push counts as a card-granted one (Rush). Undo if that was a slip.');
   }
-  function pushStep(add) {
-    var st = push.steps[push.i];
-    if (st) {
-      var c = G.cards[st.id], w = c && locate(st.id), live = w && w.z === 'lane' && w.l === push.l;
-      var n = live && add && !c.ex && !c.pitch && !c.shat ? power(st.id) : 0;
-      push.pool[st.s] += n;
-      push.log.push(nameOf(st.id) + ' (' + st.phase + ')' + (live ? (n ? ' adds ' + n + '.' : ' adds nothing.') : ' is gone.'));
+  function alive(id) {
+    var c = G.cards[id], w = c && locate(id);
+    return !!(w && w.z === 'lane' && w.l === push.l && !c.shat);
+  }
+  function canHit(id) { var c = G.cards[id]; return alive(id) && !c.ex && !c.pitch; }
+  // Who the next hit on side s lands on: a Heroic creature, else the Leader.
+  function targetOn(s) {
+    var ids = laneIds(s, push.l).filter(function (id) { return !G.cards[id].shat; });
+    return ids.filter(function (id) { return has(id, 'Heroic'); })[0] || ids[0] || null;
+  }
+  function skipGone() {
+    while (push.steps[push.i] && !alive(push.steps[push.i].id)) {
+      push.log.push(nameOf(push.steps[push.i].id) + ' is gone or shattered.');
       push.i++;
     }
-    while (push.steps[push.i] && !G.cards[push.steps[push.i].id]) push.i++;
-    if (push.i >= push.steps.length) { push.stage = 'damage'; push.assign = autoAssign(); }
-    render();
-  }
-  // Each side's incoming pool: Heroic creatures take lethal first, then
-  // front to back, once each. Shown as editable numbers before applying.
-  function autoAssign() {
-    var out = {};
-    [push.a, 1 - push.a].forEach(function (s) {
-      var left = Math.max(0, push.pool[1 - s]);
-      var ids = laneIds(s, push.l).filter(function (id) { return !G.cards[id].shat; });
-      ids.sort(function (x, y) { return (has(y, 'Heroic') ? 1 : 0) - (has(x, 'Heroic') ? 1 : 0); });
-      ids.forEach(function (id) { var need = Math.max(0, power(id)), t = Math.min(left, need); out[id] = t; left -= t; });
-    });
-    return out;
-  }
-  function applyDamage() {
-    var p = push;
-    act(function () {
-      var log = [];
-      [p.a, 1 - p.a].forEach(function (s) {
-        var other = 1 - s, ids = laneIds(s, p.l).filter(function (id) { return !G.cards[id].shat; }), used = 0, broke = 0;
-        ids.forEach(function (id) {
-          var dmg = +p.assign[id] || 0; used += dmg;
-          if (dmg > 0 && dmg >= power(id)) {
-            var c = G.cards[id], card = info(id);
-            c.shat = true; c.ex = true; broke++;
-            var b = c.fig ? c.fig.bounty : card && card.bounty;
-            if (/Majesty/.test(String(b))) { G.seats[c.owner].majesty += 1; log.push(nameOf(id) + ' shatters; its Majesty goes to ' + G.seats[c.owner].name + '.'); }
-            else if (+b > 0) { var r = card && card.bountyFaction ? RES_OF[card.bountyFaction] : 'Essence'; G.seats[other].res[r] += +b; log.push(nameOf(id) + ' shatters; ' + G.seats[other].name + ' collects ' + b + ' ' + r + '.'); }
-            else log.push(nameOf(id) + ' shatters.');
-          }
-        });
-        var pool = Math.max(0, p.pool[other]), allGone = ids.length === broke;
-        if (allGone && pool - used > 0) {
-          var anchors = G.seats[s].lanes[p.l].anchors;
-          if (anchors.length) {
-            var aid = anchors.shift(); G.seats[s].hand.push(aid); G.seats[other].majesty += 1;
-            log.push(G.seats[s].name + ': an anchor breaks (' + nameOf(aid) + ' to hand); ' + G.seats[other].name + ' gains 1 Majesty.');
-          } else log.push(G.seats[s].name + ' takes damage with no anchors left on this lane and Awakens: the game ends, and they lose 1 Majesty.');
-        }
-      });
+    if (push.i >= push.steps.length && push.stage === 'stack') {
+      push.stage = 'done';
       var checks = [];
-      laneIds(p.a, p.l).concat(laneIds(1 - p.a, p.l)).forEach(function (id) { if (G.cards[id].shat) shatterNotes(id).forEach(function (n) { var nm = nameOf(n); if (checks.indexOf(nm) < 0) checks.push(nm); }); });
-      if (checks.length) log.push('Check shatter and Bounty effects on: ' + checks.join(', ') + '.');
-      toast(log.join(' ') || 'No damage dealt.');
-      p.log = p.log.concat(log);
+      (push.shattered || []).forEach(function (id) { if (G.cards[id]) shatterNotes(id).forEach(function (n) { var nm = nameOf(n); if (checks.indexOf(nm) < 0) checks.push(nm); }); });
+      if (checks.length) push.log.push('Check shatter and Bounty effects on: ' + checks.join(', ') + '.');
+    }
+  }
+  function shatterInPush(id, by, log) {
+    var c = G.cards[id], b = bountyOf(id);
+    c.shat = true; c.ex = true;
+    (push.shattered = push.shattered || []).push(id);
+    if (b.majesty) { G.seats[c.owner].majesty += 1; log.push(nameOf(id) + ' shatters; its Majesty goes to ' + G.seats[c.owner].name + '.'); }
+    else if (+b.amount > 0) { G.seats[by].res[b.res] += +b.amount; log.push(nameOf(id) + ' shatters; ' + G.seats[by].name + ' collects ' + b.amount + ' ' + b.res + '.'); }
+    else log.push(nameOf(id) + ' shatters.');
+  }
+  function breakAnchor(s, log) {
+    var other = 1 - s;
+    if (push.broke[s]) { log.push('No creatures left on ' + G.seats[s].name + "'s side, but an anchor already broke there this push."); return; }
+    push.broke[s] = true;
+    var anchors = G.seats[s].lanes[push.l].anchors;
+    if (anchors.length) {
+      var aid = anchors.shift(); G.seats[s].hand.push(aid); G.seats[other].majesty += 1;
+      log.push(G.seats[s].name + ': an anchor breaks (' + nameOf(aid) + ' to hand); ' + G.seats[other].name + ' gains 1 Majesty.');
+    } else log.push(G.seats[s].name + ' takes a hit with no anchors left on this lane and Awakens: the game ends, and they lose 1 Majesty.');
+  }
+  // One creature's hit: amount n onto the other side, Overload carrying on.
+  function hit(st, n, overload) {
+    var def = 1 - st.s, left = n, log = [nameOf(st.id) + ' hits for ' + n + (overload ? ' (Overload)' : '') + '.'];
+    while (left > 0) {
+      var t = targetOn(def);
+      if (!t) { breakAnchor(def, log); break; }
+      var c = G.cards[t], need = Math.max(0, power(t) - (c.dmg || 0));
+      c.dmg = (c.dmg || 0) + left;
+      if (c.dmg >= power(t)) {
+        shatterInPush(t, st.s, log);
+        left -= need;
+        if (!overload) { if (left > 0) log.push(left + ' excess is lost.'); break; }
+      } else { log.push(nameOf(t) + ' takes ' + left + ' (' + c.dmg + ' of ' + power(t) + ').'); break; }
+    }
+    return log;
+  }
+  function pushStep(doHit) {
+    var st = push.steps[push.i]; if (!st) return;
+    act(function () {
+      var log;
+      if (st.phase === 'Aura') log = [nameOf(st.id) + ': Aura applied.'];
+      else if (doHit && canHit(st.id)) {
+        var n = Math.max(0, power(st.id) + (push.mod || 0));
+        log = n ? hit(st, n, !!push.over) : [nameOf(st.id) + ' hits for 0.'];
+      } else log = [nameOf(st.id) + ' (' + st.phase + ') does not hit.'];
+      push.log = push.log.concat(log);
+      if (log.length > 1) toast(log.join(' '));
+      push.i++; push.mod = 0; push.over = null;
+      skipGone();
     });
-    push.stage = 'done';
-    render();
+  }
+  function flyNow(j) {
+    act(function () { var st = push.steps.splice(j, 1)[0]; st.phase = 'Flying'; push.steps.splice(push.i, 0, st); push.mod = 0; push.over = null; });
   }
   function renderPush() {
     var el = $('gfPush');
     if (!el) { el = document.createElement('div'); el.id = 'gfPush'; el.className = 'gf-push'; $('gfTable').parentNode.insertBefore(el, $('gfTable')); }
     if (!push) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
-    var a = push.a, d = 1 - a, h = '<div class="gf-push-head"><b>Push, lane ' + (push.l + 1) + '</b> <span>' + esc(G.seats[a].name) + ' pool <b>' + push.pool[a] + '</b></span> <span>' + esc(G.seats[d].name) + ' pool <b>' + push.pool[d] + '</b></span>' +
-      '<span class="gf-step"><button type="button" data-pp="' + a + '" data-d="-1">&minus;</button><b>attacker</b><button type="button" data-pp="' + a + '" data-d="1">+</button></span>' +
-      '<span class="gf-step"><button type="button" data-pp="' + d + '" data-d="-1">&minus;</button><b>defender</b><button type="button" data-pp="' + d + '" data-d="1">+</button></span>' +
-      '<button type="button" class="gf-mini" data-pq="flying">Flying effect</button><button type="button" class="gf-mini" data-pq="close">Close</button></div>';
+    var a = push.a, h = '<div class="gf-push-head"><b>Push, lane ' + (push.l + 1) + '</b> <span>' + esc(G.seats[a].name) + ' attacks</span>' +
+      '<button type="button" class="gf-mini" data-pq="close">Close</button></div>';
     if (push.stage === 'stack') {
-      var st = push.steps[push.i];
-      if (st) {
-        var card = info(st.id), c = G.cards[st.id];
-        h += '<div class="gf-push-step"><div class="gf-push-card">' + cardHtml(st.id) + '</div><div><p><b>' + (push.i + 1) + ' of ' + push.steps.length + ' &middot; ' + st.phase + ' &middot; ' + esc(G.seats[st.s].name) + (st.s === a ? ' (attacker)' : ' (defender)') + '</b></p>' +
-          '<p class="gf-push-text">' + esc(card ? card.text : c.fig ? 'Figment' : '').replace(/\n/g, '<br>') + '</p>' +
-          '<p class="gf-dim">Do its effect by hand (tap the card for counters and moves), then add its power: ' + (c.ex || c.pitch || c.shat ? 'it adds nothing (exhausted, shattered or pitched).' : power(st.id) + '.') + '</p>' +
-          '<button type="button" class="btn" data-pq="add">Add power, next</button> <button type="button" class="gf-mini" data-pq="skip">No power, next</button></div></div>';
-      } else h += '<p>No creatures to resolve. <button type="button" class="btn" data-pq="add">Go to damage</button></p>';
-    } else if (push.stage === 'damage') {
-      h += '<div class="gf-push-dmg">';
-      [a, d].forEach(function (s) {
-        var ids = laneIds(s, push.l).filter(function (id) { return !G.cards[id].shat; });
-        h += '<div><h4>' + esc(G.seats[s].name) + ' takes ' + Math.max(0, push.pool[1 - s]) + '</h4>' + (ids.length ? ids.map(function (id) {
-          return '<label>' + esc(nameOf(id)) + ' <small>(power ' + power(id) + (has(id, 'Heroic') ? ', Heroic' : '') + ')</small> <input type="number" min="0" data-dmg="' + id + '" value="' + (push.assign[id] || 0) + '"></label>';
-        }).join('') : '<p class="gf-dim">No creatures: the whole pool is direct damage.</p>') + '</div>';
-      });
-      h += '</div><p class="gf-dim">Damage equal to a creature\'s power shatters it. Leftover damage breaks an anchor only when every creature on that side shatters.</p><button type="button" class="btn" data-pq="apply">Deal damage</button>';
-    } else h += '<p>Push done. Shattered creatures fade at the end of the turn.</p>';
-    h += '<details class="gf-push-log"><summary>Log</summary>' + push.log.map(esc).join('<br>') + '</details>';
+      var st = push.steps[push.i], card = info(st.id), c = G.cards[st.id];
+      var tgt = targetOn(1 - st.s), ok = canHit(st.id) && st.phase !== 'Aura', over = push.over == null ? has(st.id, 'Overload') : push.over;
+      var n = Math.max(0, power(st.id) + (push.mod || 0));
+      h += '<div class="gf-push-step"><div class="gf-push-card">' + cardHtml(st.id) + '</div><div><p><b>' + (push.i + 1) + ' of ' + push.steps.length + ' &middot; ' + st.phase + ' &middot; ' + esc(G.seats[st.s].name) + (st.s === a ? ' (attacker)' : ' (defender)') + '</b></p>' +
+        '<p class="gf-push-text">' + esc(card ? card.text : c.fig ? 'Figment' : '').replace(/\n/g, '<br>') + '</p>';
+      if (ok) {
+        h += '<p class="gf-dim">Fire its Strike by hand (tap the card for counters and moves), then it hits ' +
+          (tgt ? esc(nameOf(tgt)) + (has(tgt, 'Heroic') ? ' (Heroic)' : ' (Leader)') + ', ' + (G.cards[tgt].dmg || 0) + ' of ' + power(tgt) + ' damage marked' : 'an empty side: one anchor breaks') + '.</p>' +
+          '<p><span class="gf-step"><button type="button" data-pm="-1" aria-label="Hit less">&minus;</button><b>Hit ' + n + '</b><button type="button" data-pm="1" aria-label="Hit more">+</button></span> ' +
+          '<label class="gf-check"><input type="checkbox" data-pover' + (over ? ' checked' : '') + '> Overload</label></p>' +
+          '<button type="button" class="btn" data-pq="hit">Hit, next</button> <button type="button" class="gf-mini" data-pq="skip">No hit, next</button>';
+      } else if (st.phase === 'Aura') h += '<p class="gf-dim">Apply its Aura effect by hand now; it strikes later in its place.</p><button type="button" class="btn" data-pq="skip">Next</button>';
+      else h += '<p class="gf-dim">It can\'t hit (exhausted or pitched).</p><button type="button" class="btn" data-pq="skip">Next</button>';
+      h += '</div></div>';
+      var fly = [];
+      push.steps.forEach(function (x, j) { if (j > push.i && has(x.id, 'Flying') && canHit(x.id)) fly.push(btn('Flying: ' + esc(nameOf(x.id)) + ' now', 'fly', ' data-j="' + j + '"')); });
+      if (fly.length) h += '<p class="gf-dim">A Flying creature may resolve at any point in the push (attacker first if both want to): ' + fly.join(' ') + '</p>';
+      h += '<p class="gf-dim">Use the hit stepper for card effects such as &ldquo;the next opposing hit this push deals X less&rdquo;.</p>';
+    } else h += '<p>Push done. Shattered creatures fade at the end of the turn; damage marks clear then too.</p>';
+    h += '<details class="gf-push-log"' + (push.stage === 'done' ? ' open' : '') + '><summary>Log</summary>' + push.log.map(esc).join('<br>') + '</details>';
     el.innerHTML = h;
     paintImages(el);
   }
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('#gfPush [data-pq], #gfPush [data-pp]');
+    var t = e.target.closest('#gfPush [data-pq], #gfPush [data-pm], #gfPush [data-act="fly"]');
     if (t && push) {
-      if (t.dataset.pp != null) { push.pool[+t.dataset.pp] += +t.dataset.d; render(); return; }
+      if (t.dataset.pm != null) { push.mod = (push.mod || 0) + +t.dataset.pm; render(); return; }
+      if (t.dataset.act === 'fly') { flyNow(+t.dataset.j); return; }
       var q = t.dataset.pq;
-      if (q === 'add') pushStep(true); else if (q === 'skip') pushStep(false);
-      else if (q === 'apply') applyDamage();
+      if (q === 'hit') pushStep(true); else if (q === 'skip') pushStep(false);
       else if (q === 'close') { push = null; render(); }
-      else if (q === 'flying') toast('Flying: declare it now, attacker has priority. Resolve it by hand (it slots in without interrupting), then carry on.');
       return;
     }
     var cardEl = e.target.closest('#gfPush .gf-card[data-id]');
     if (cardEl) cardSheet(cardEl.dataset.id);
   });
   document.addEventListener('change', function (e) {
-    if (e.target.dataset && e.target.dataset.dmg && push && push.assign) push.assign[e.target.dataset.dmg] = Math.max(0, +e.target.value || 0);
+    if (e.target.hasAttribute && e.target.hasAttribute('data-pover') && push) { push.over = e.target.checked; render(); }
   });
 
   // ---- Effect steps (card-fx.js) ----
@@ -1069,37 +1183,52 @@
 
   // ---- Maneuver (Rules Bible VIII): any number of creatures you own,
   // from one lane to one other lane, to the back in the order you pick.
+  // A48: Maneuver moves ONE creature you own to the back of another lane (no
+  // pinning), or brings in your face-down Reserve creature: turned face up
+  // and cast (pay, Bloom) to any spot in any lane. Either is your Act.
   function maneuverSheet(s) {
-    openSheet('<div class="gf-sheet-body gf-wide"><h3>' + esc(G.seats[s].name) + ': Maneuver</h3>' +
-      '<p class="gf-dim">Move any number of creatures you own from one lane to one other lane. They go to the back of the new lane, in the order you tick them. This is your action.</p>' +
-      '<form id="gfManForm" class="gf-form"><label>From <select name="from"><option value="0">Lane 1</option><option value="1">Lane 2</option><option value="2">Lane 3</option></select></label>' +
-      '<label>To <select name="to"><option value="1">Lane 2</option><option value="0">Lane 1</option><option value="2">Lane 3</option></select></label>' +
-      '<div class="gf-full gf-mlist" id="gfManList"></div><button class="btn" type="submit">Maneuver</button></form></div>');
-    var f = $('gfManForm'), order = [];
-    function list() {
-      order = [];
-      var ids = G.seats[s].lanes[+f.from.value].cards.filter(function (id) { return G.cards[id].owner === s && isCreature(id); });
-      $('gfManList').innerHTML = ids.length ? ids.map(function (id) {
-        return '<label class="gf-tick"><input type="checkbox" value="' + id + '"> ' + esc(nameOf(id)) + ' <small class="gf-dim">(' + power(id) + ')</small></label>';
-      }).join('') : '<span class="gf-dim">No creatures you own in that lane.</span>';
+    var seat = G.seats[s], mine = [];
+    seat.lanes.forEach(function (ln, l) { ln.cards.forEach(function (id) { if (G.cards[id].owner === s && isCreature(id)) mine.push({ id: id, l: l }); }); });
+    var amb = seat.reserve.filter(function (id) { return G.cards[id].amb; })[0];
+    var h = '<div class="gf-sheet-body gf-wide"><h3>' + esc(seat.name) + ': Maneuver</h3>' +
+      '<p class="gf-dim">Move one creature you own to the back of another lane. This is your Act.</p>' +
+      '<form id="gfManForm" class="gf-form"><label class="gf-full">Creature <select name="who">' +
+      (mine.length ? mine.map(function (m) { return '<option value="' + m.id + '">' + esc(nameOf(m.id)) + ' (power ' + power(m.id) + ', lane ' + (m.l + 1) + ')</option>'; }).join('') : '<option value="">No creatures you own in a lane</option>') +
+      '</select></label><label>To <select name="to"><option value="0">Lane 1</option><option value="1">Lane 2</option><option value="2">Lane 3</option></select></label>' +
+      '<button class="btn" type="submit">Maneuver</button></form>';
+    if (amb) {
+      h += '<h3>Bring in the Reserve creature</h3><p class="gf-dim">' + esc(nameOf(amb)) + ' turns face up and is cast (pay its cost, Bloom) to the spot you pick. This is your Act.</p>' +
+        '<form id="gfAmbForm" class="gf-form"><label>Lane <select name="l"><option value="0">Lane 1</option><option value="1">Lane 2</option><option value="2">Lane 3</option></select></label>' +
+        '<label>Spot <select name="at"></select></label><button class="btn" type="submit">Bring it in</button></form>';
     }
-    f.from.addEventListener('change', list);
-    $('gfManList').addEventListener('change', function (e) {
-      var v = e.target.value, i = order.indexOf(v);
-      if (e.target.checked && i < 0) order.push(v); else if (!e.target.checked && i >= 0) order.splice(i, 1);
-    });
-    list();
+    openSheet(h + '</div>');
+    var f = $('gfManForm');
     f.addEventListener('submit', function (e) {
       e.preventDefault();
-      var to = +f.to.value;
-      if (to === +f.from.value) { toast('Pick two different lanes.'); return; }
-      if (!order.length) { toast('Tick at least one creature.'); return; }
+      var id = f.who.value, to = +f.to.value, w = id && locate(id);
+      if (!id || !w) { toast('No creature to move.'); return; }
+      if (w.l === to) { toast(nameOf(id) + ' is already in lane ' + (to + 1) + '.'); return; }
       act(function () {
-        order.forEach(function (id) { move(id, { z: 'lane', s: s, l: to }); });
+        move(id, { z: 'lane', s: s, l: to });
         useAction(s);
-        toast(G.seats[s].name + ' maneuvers ' + order.length + ' to lane ' + (to + 1) + '.');
+        toast(seat.name + ' maneuvers ' + nameOf(id) + ' to the back of lane ' + (to + 1) + '.');
       });
       closeSheet();
+    });
+    var g = $('gfAmbForm');
+    if (!g) return;
+    function spots() {
+      var cards = seat.lanes[+g.l.value].cards;
+      g.at.innerHTML = '<option value="front">Front (Leader)</option>' + cards.slice(1).map(function (id) { return '<option value="' + id + '">In front of ' + esc(nameOf(id)) + '</option>'; }).join('') +
+        (cards.length ? '<option value="back">Back</option>' : '');
+    }
+    g.l.addEventListener('change', spots);
+    spots();
+    g.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = g.at.value, dest = { z: 'lane', s: s, l: +g.l.value };
+      if (v === 'front') dest.top = true; else if (v !== 'back') dest.before = v;
+      if (castCard(amb, dest)) closeSheet();
     });
   }
 

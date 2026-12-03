@@ -7,7 +7,7 @@ window.RC_TTS = {
  "rows": 7,
  "sheets": [
   "assets/tts/fablemire-r2/sheet-1-97642b44.jpg",
-  "assets/tts/fablemire-r2/sheet-2-50a48b9b.jpg",
+  "assets/tts/fablemire-r2/sheet-2-f8ed8ec5.jpg",
   "assets/tts/fablemire-r2/sheet-3-d727ac25.jpg",
   "assets/tts/fablemire-r2/sheet-4-143b9163.jpg",
   "assets/tts/fablemire-r2/sheet-5-afeedc44.jpg"
@@ -701,7 +701,7 @@ window.RC_TTS = {
   "166": [
    1,
    68,
-   "Dashing Rescuer"
+   "Dashing Rescue"
   ],
   "167": [
    2,

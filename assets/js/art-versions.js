@@ -138,7 +138,7 @@ window.RC_ART_V = {
   "0163-puss-in-boots": "a2dac887",
   "0164-royal-herald": "a0b0972c",
   "0165-returning-veteran": "b47c27c7",
-  "0166-dashing-rescuer": "7b31667b",
+  "0166-dashing-rescue": "7b31667b",
   "0167-squires-oath": "696155e9",
   "0168-quick-jab": "24a02e42",
   "0169-village-banner": "e3690a81",

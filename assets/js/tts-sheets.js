@@ -8,9 +8,9 @@ window.RC_TTS = {
  "sheets": [
   "assets/tts/fablemire-r2/sheet-1-3cf348e9.jpg",
   "assets/tts/fablemire-r2/sheet-2-5362da0b.jpg",
-  "assets/tts/fablemire-r2/sheet-3-51e806df.jpg",
-  "assets/tts/fablemire-r2/sheet-4-48f770c9.jpg",
-  "assets/tts/fablemire-r2/sheet-5-4fb59871.jpg"
+  "assets/tts/fablemire-r2/sheet-3-b8977e1d.jpg",
+  "assets/tts/fablemire-r2/sheet-4-a979e659.jpg",
+  "assets/tts/fablemire-r2/sheet-5-199c7d6f.jpg"
  ],
  "cards": {
   "1": [
@@ -733,899 +733,909 @@ window.RC_TTS = {
    5,
    "Storied Hero"
   ],
-  "201": [
+  "173": [
    2,
    6,
+   "Glory Hound"
+  ],
+  "174": [
+   2,
+   7,
+   "Paragon Captain"
+  ],
+  "201": [
+   2,
+   8,
    "Creeping Shade"
   ],
   "202": [
    2,
-   7,
+   9,
    "Armored Shade"
   ],
   "203": [
    2,
-   8,
+   10,
    "Tenebrous Seed"
   ],
   "204": [
    2,
-   9,
+   11,
    "Ink Wisp"
   ],
   "205": [
    2,
-   10,
+   12,
    "Night Warden"
   ],
   "206": [
    2,
-   11,
+   13,
    "Bubbling Tarslime"
   ],
   "207": [
    2,
-   12,
+   14,
    "Dawnedge Razorshade"
   ],
   "208": [
    2,
-   13,
+   15,
    "Gutter Shade"
   ],
   "209": [
    2,
-   14,
+   16,
    "Alley Cutpurse"
   ],
   "210": [
    2,
-   15,
+   17,
    "Filth Flinger"
   ],
   "211": [
    2,
-   16,
+   18,
    "Black Knight"
   ],
   "212": [
    2,
-   17,
+   19,
    "Hush Raven"
   ],
   "213": [
    2,
-   18,
+   20,
    "Quickmire"
   ],
   "214": [
    2,
-   19,
+   21,
    "Master of Thieves"
   ],
   "215": [
    2,
-   20,
+   22,
    "Slender Boogeyman"
   ],
   "216": [
    2,
-   21,
+   23,
    "Vantaboar"
   ],
   "217": [
    2,
-   22,
+   24,
    "Sableheart Shade"
   ],
   "218": [
    2,
-   23,
+   25,
    "Shady Trench Coat"
   ],
   "219": [
    2,
-   24,
+   26,
    "Deepmire Druid"
   ],
   "220": [
    2,
-   25,
+   27,
    "Robin The Hood"
   ],
   "221": [
    2,
-   26,
+   28,
    "Generous Crone"
   ],
   "222": [
    2,
-   27,
+   29,
    "Dark Reflection"
   ],
   "223": [
    2,
-   28,
+   30,
    "Herne, Jeigermeister"
   ],
   "224": [
    2,
-   29,
+   31,
    "Karrabosse, Dark Duchess"
   ],
   "225": [
    2,
-   30,
+   32,
    "Lull"
   ],
   "226": [
    2,
-   31,
+   33,
    "Shadowslash"
   ],
   "227": [
    2,
-   32,
+   34,
    "Darkness Within"
   ],
   "228": [
    2,
-   33,
+   35,
    "Inkgrasp"
   ],
   "229": [
    2,
-   34,
+   36,
    "Barrel of Mischief"
   ],
   "230": [
    2,
-   35,
+   37,
    "Infinite Inkwell"
   ],
   "231": [
    2,
-   36,
+   38,
    "Crack Discipline"
   ],
   "232": [
    2,
-   37,
+   39,
    "Blackout"
   ],
   "233": [
    2,
-   38,
+   40,
    "Battle Fatigue"
   ],
   "234": [
    2,
-   39,
+   41,
    "Blacksand Shoals"
   ],
   "235": [
    2,
-   40,
+   42,
    "Boilblack Slash"
   ],
   "236": [
    2,
-   41,
+   43,
    "Black Amity"
   ],
   "237": [
    2,
-   42,
+   44,
    "Fulminating Darkness"
   ],
   "238": [
    2,
-   43,
+   45,
    "Dreamsieze"
   ],
   "239": [
    2,
-   44,
+   46,
    "Dive Into Darkness"
   ],
   "240": [
    2,
-   45,
+   47,
    "Nocturne Macabre"
   ],
   "241": [
    2,
-   46,
+   48,
    "Full Moon Pincher"
   ],
   "242": [
    2,
-   47,
+   49,
    "Wren, Acolyte of Thorns"
   ],
   "243": [
    2,
-   48,
+   50,
    "Midnight Heist"
   ],
   "244": [
    2,
-   49,
+   51,
    "Argent, the Skeleton Key"
   ],
   "245": [
    2,
-   50,
+   52,
    "Darkness Absolute"
   ],
   "246": [
    2,
-   51,
+   53,
    "Ink Tide"
   ],
   "247": [
    2,
-   52,
+   54,
    "Smokey Glassgoat"
   ],
   "248": [
    2,
-   53,
+   55,
    "Thorn Pixie"
   ],
   "249": [
    2,
-   54,
+   56,
    "Gutter Hornblower"
   ],
   "250": [
    2,
-   55,
+   57,
    "Tindalosian Interceptor"
   ],
   "251": [
    2,
-   56,
+   58,
    "Scavenging Crow"
   ],
   "252": [
    2,
-   57,
+   59,
    "Patient Skitterskein"
   ],
   "253": [
    2,
-   58,
+   60,
    "Glory Thief"
   ],
   "254": [
    2,
-   59,
+   61,
    "Rooftop Lookout"
   ],
   "255": [
    2,
-   60,
+   62,
    "The Old Lag"
   ],
   "256": [
    2,
-   61,
+   63,
    "Finale Filcher"
   ],
   "257": [
    2,
-   62,
+   64,
    "Heartless Cutpurse"
   ],
   "258": [
    2,
-   63,
+   65,
    "Kusarigama Shinobi"
   ],
   "259": [
    2,
-   64,
+   66,
    "Wicked Stepmother"
   ],
   "260": [
    2,
-   65,
+   67,
    "Darksilver Reflector"
   ],
   "261": [
    2,
-   66,
+   68,
    "Fortunate Sons"
   ],
   "262": [
-   2,
-   67,
+   3,
+   0,
    "The Erlking"
   ],
   "263": [
-   2,
-   68,
+   3,
+   1,
    "Stolen Chapter"
   ],
   "264": [
    3,
-   0,
+   2,
    "The Hood"
   ],
   "265": [
    3,
-   1,
+   3,
    "Ugly Rumor"
   ],
   "266": [
    3,
-   2,
+   4,
    "Kill the Beast"
   ],
   "267": [
    3,
-   3,
+   5,
    "Unending Reflector"
   ],
   "268": [
    3,
-   4,
+   6,
    "Casing the Joint"
   ],
   "269": [
    3,
-   5,
+   7,
    "The Tailor and the Thief"
   ],
   "270": [
    3,
-   6,
+   8,
    "Blacksand Hourglass"
   ],
   "271": [
    3,
-   7,
+   9,
    "Bluebeard"
   ],
   "272": [
    3,
-   8,
+   10,
    "Shade Maiden"
   ],
   "301": [
    3,
-   9,
+   11,
    "Marble Cherub"
   ],
   "302": [
    3,
-   10,
+   12,
    "Ivory Courier"
   ],
   "303": [
    3,
-   11,
+   13,
    "Lone Sunflower"
   ],
   "304": [
    3,
-   12,
+   14,
    "Virtue of Generosity"
   ],
   "305": [
    3,
-   13,
+   15,
    "Candlewing Seraph"
   ],
   "306": [
    3,
-   14,
+   16,
    "Sunstruck Altar"
   ],
   "307": [
    3,
-   15,
+   17,
    "Ivory Unicorn"
   ],
   "308": [
    3,
-   16,
+   18,
    "Archivist of Ash"
   ],
   "309": [
    3,
-   17,
+   19,
    "Ivory Hierophant"
   ],
   "310": [
    3,
-   18,
+   20,
    "Ivory Bladestorm"
   ],
   "311": [
    3,
-   19,
+   21,
    "Golden Mace-Belle"
   ],
   "312": [
    3,
-   20,
+   22,
    "Ivory Keep"
   ],
   "313": [
    3,
-   21,
+   23,
    "Ivory Magistrate"
   ],
   "314": [
    3,
-   22,
+   24,
    "Virtue of Patience"
   ],
   "315": [
    3,
-   23,
+   25,
    "Gilded Alchemist"
   ],
   "316": [
    3,
-   24,
+   26,
    "Dawnbringer Herald"
   ],
   "317": [
    3,
-   25,
+   27,
    "Golden Lictor"
   ],
   "318": [
    3,
-   26,
+   28,
    "White Throne"
   ],
   "319": [
    3,
-   27,
+   29,
    "The Snow Queen"
   ],
   "320": [
    3,
-   28,
+   30,
    "Aven, Grande Veneur"
   ],
   "321": [
    3,
-   29,
+   31,
    "Sevenfold Seraph"
   ],
   "322": [
    3,
-   30,
+   32,
    "Virtue of Balance"
   ],
   "323": [
    3,
-   31,
+   33,
    "Burning Tower"
   ],
   "324": [
    3,
-   32,
+   34,
    "Glow Harvest"
   ],
   "325": [
    3,
-   33,
+   35,
    "Icesand Burst"
   ],
   "326": [
    3,
-   34,
+   36,
    "Candlespark Casting"
   ],
   "327": [
    3,
-   35,
+   37,
    "Unleash Potential"
   ],
   "328": [
    3,
-   36,
+   38,
    "Champions Call"
   ],
   "329": [
    3,
-   37,
+   39,
    "Imprism"
   ],
   "330": [
    3,
-   38,
+   40,
    "Disintegrate"
   ],
   "331": [
    3,
-   39,
+   41,
    "Burning Grasp"
   ],
   "332": [
    3,
-   40,
+   42,
    "Focus Cutter"
   ],
   "333": [
    3,
-   41,
+   43,
    "Sunder the Profane"
   ],
   "334": [
    3,
-   42,
+   44,
    "Cathedral Pleroma"
   ],
   "335": [
    3,
-   43,
+   45,
    "Aeonic Reliquary"
   ],
   "336": [
    3,
-   44,
+   46,
    "Foundation Offering"
   ],
   "337": [
    3,
-   45,
+   47,
    "Glorious Return"
   ],
   "338": [
    3,
-   46,
+   48,
    "Battle of Champions"
   ],
   "339": [
    3,
-   47,
+   49,
    "Goldglow Gardens"
   ],
   "340": [
    3,
-   48,
+   50,
    "Dive Into the Light"
   ],
   "341": [
    3,
-   49,
+   51,
    "Virtue of Vigilance"
   ],
   "342": [
    3,
-   50,
+   52,
    "Laelaps, Perfect Hound"
   ],
   "343": [
    3,
-   51,
+   53,
    "Lou Garo, Royal Trap Finder"
   ],
   "344": [
    3,
-   52,
+   54,
    "Honk Wrangler"
   ],
   "345": [
    3,
-   53,
+   55,
    "Recumbent Princess"
   ],
   "346": [
    3,
-   54,
+   56,
    "Purifying Sermon"
   ],
   "347": [
    3,
-   55,
+   57,
    "Final Absolution"
   ],
   "348": [
    3,
-   56,
+   58,
    "Candle Page"
   ],
   "349": [
    3,
-   57,
+   59,
    "Choir Cherub"
   ],
   "350": [
    3,
-   58,
+   60,
    "Doubtless Zealot"
   ],
   "351": [
    3,
-   59,
+   61,
    "Insistent Martyr"
   ],
   "352": [
    3,
-   60,
+   62,
    "Virtue of Peace"
   ],
   "353": [
    3,
-   61,
+   63,
    "Aureate King"
   ],
   "354": [
    3,
-   62,
+   64,
    "Underlight Angler"
   ],
   "355": [
    3,
-   63,
+   65,
    "The Glass Slipper"
   ],
   "356": [
    3,
-   64,
+   66,
    "Misophonia"
   ],
   "357": [
    3,
-   65,
+   67,
    "Edict of Silence"
   ],
   "358": [
    3,
-   66,
+   68,
    "Seek the Grail"
   ],
   "359": [
-   3,
-   67,
+   4,
+   0,
    "The Last Page"
   ],
   "360": [
-   3,
-   68,
+   4,
+   1,
    "Gag Order"
   ],
   "361": [
    4,
-   0,
+   2,
    "Swan Maiden"
   ],
   "362": [
    4,
-   1,
+   3,
    "Lantern Angel"
   ],
   "363": [
    4,
-   2,
+   4,
    "Choir Recruiter"
   ],
   "364": [
    4,
-   3,
+   5,
    "Fairy Godmother"
   ],
   "365": [
    4,
-   4,
+   6,
    "Midnight Bell"
   ],
   "366": [
    4,
-   5,
+   7,
    "Glass Coffin"
   ],
   "367": [
    4,
-   6,
+   8,
    "Prism Ward"
   ],
   "368": [
    4,
-   7,
+   9,
    "Hedge of Briars"
   ],
   "369": [
    4,
-   8,
+   10,
    "Lesser Ascension"
   ],
   "370": [
    4,
-   9,
+   11,
    "Dawn Acolyte"
   ],
   "371": [
    4,
-   10,
+   12,
    "The Little Match Girl"
   ],
   "401": [
    4,
-   11,
+   13,
    "Rude Awakening"
   ],
   "402": [
    4,
-   12,
+   14,
    "Lock"
   ],
   "403": [
    4,
-   13,
+   15,
    "Mulligan's Meditation"
   ],
   "404": [
    4,
-   14,
+   16,
    "Novice Wand"
   ],
   "405": [
    4,
-   15,
+   17,
    "Unadorned Staff"
   ],
   "406": [
    4,
-   16,
+   18,
    "Impermanence"
   ],
   "407": [
    4,
-   17,
+   19,
    "Dream Time"
   ],
   "408": [
    4,
-   18,
+   20,
    "Simple Saber"
   ],
   "409": [
    4,
-   19,
+   21,
    "Swift Spear"
   ],
   "410": [
    4,
-   20,
+   22,
    "Simple Buckler"
   ],
   "411": [
    4,
-   21,
+   23,
    "Sudden Turn"
   ],
   "412": [
    4,
-   22,
+   24,
    "Anti-mage Mine"
   ],
   "413": [
    4,
-   23,
+   25,
    "Tripwire"
   ],
   "414": [
    4,
-   24,
+   26,
    "Mindfog Condensate"
   ],
   "415": [
    4,
-   25,
+   27,
    "Adamant Ingot"
   ],
   "416": [
    4,
-   26,
+   28,
    "Roll Over"
   ],
   "417": [
    4,
-   27,
+   29,
    "Night Watchman"
   ],
   "418": [
    4,
-   28,
+   30,
    "Paperboy"
   ],
   "419": [
    4,
-   29,
+   31,
    "Stone Golem"
   ],
   "420": [
    4,
-   30,
+   32,
    "Familiar Stranger"
   ],
   "421": [
    4,
-   31,
+   33,
    "Paperwork"
   ],
   "422": [
    4,
-   32,
+   34,
    "Déjà Vu"
   ],
   "423": [
    4,
-   33,
+   35,
    "Pop Quiz"
   ],
   "424": [
    4,
-   34,
+   36,
    "Toll Bridge"
   ],
   "425": [
    4,
-   35,
+   37,
    "Lost and Found"
   ],
   "426": [
    4,
-   36,
+   38,
    "Estate Sale"
   ],
   "427": [
    4,
-   37,
+   39,
    "De-Stress the Damsel"
   ],
   "428": [
    4,
-   38,
+   40,
    "Quack"
   ],
   "429": [
    4,
-   39,
+   41,
    "Bawdy Bard"
   ],
   "430": [
    4,
-   40,
+   42,
    "Moving Day"
   ],
   "431": [
    4,
-   41,
+   43,
    "Spare Key"
   ],
   "432": [
    4,
-   42,
+   44,
    "Antique Watch"
   ],
   "433": [
    4,
-   43,
+   45,
    "Village Gossip"
   ],
   "434": [
    4,
-   44,
+   46,
    "Rented Mule"
   ],
   "435": [
    4,
-   45,
+   47,
    "Wellpence Wish"
   ],
   "436": [
    4,
-   46,
+   48,
    "Stone Soup"
   ]
  },

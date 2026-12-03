@@ -145,6 +145,7 @@ window.RC_ART_V = {
   "0170-muster-the-militia": "f6052123",
   "0171-the-twelve-dancing-princesses": "033e7974",
   "0172-storied-hero": "25052cb8",
+  "0173-glory-hound": "dd051852",
   "0201-creeping-shade": "52fec65d",
   "0202-armored-shade": "13ad0351",
   "0203-tenebrous-seed": "a99a8407",

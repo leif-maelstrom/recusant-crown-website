@@ -34,11 +34,11 @@ window.RC_STARTER_DECKS = [
     "description": "Put them to sleep, then rob them. Rest costs no action, so Rest the last defender and Midnight Heist in the same turn. Scavenging Crow and The Old Lag keep the Ink flowing, Black Amity wakes your side for more, and Boilblack Slash burns through anything Pitched.",
     "cards": [
       { "qty": 3, "number": 201, "name": "Creeping Shade" },
-      { "qty": 3, "number": 202, "name": "Armored Shade" },
+      { "qty": 3, "number": 202, "name": "Slipshade" },
       { "qty": 3, "number": 204, "name": "Ink Wisp" },
       { "qty": 3, "number": 203, "name": "Tenebrous Seed" },
       { "qty": 5, "number": 205, "name": "Night Warden" },
-      { "qty": 4, "number": 251, "name": "Scavenging Crow" },
+      { "qty": 4, "number": 251, "name": "Crow Gibbet" },
       { "qty": 3, "number": 210, "name": "Filth Flinger" },
       { "qty": 3, "number": 214, "name": "Master of Thieves" },
       { "qty": 3, "number": 255, "name": "The Old Lag" },

@@ -6,9 +6,9 @@ window.RC_TTS = {
  "cols": 10,
  "rows": 7,
  "sheets": [
-  "assets/tts/fablemire-r2/sheet-1-973a35df.jpg",
-  "assets/tts/fablemire-r2/sheet-2-9356f9d8.jpg",
-  "assets/tts/fablemire-r2/sheet-3-fb961eba.jpg",
+  "assets/tts/fablemire-r2/sheet-1-6b0eb0f4.jpg",
+  "assets/tts/fablemire-r2/sheet-2-47952886.jpg",
+  "assets/tts/fablemire-r2/sheet-3-aad28184.jpg",
   "assets/tts/fablemire-r2/sheet-4-c8fa2e8b.jpg",
   "assets/tts/fablemire-r2/sheet-5-3429f66d.jpg"
  ],
@@ -751,7 +751,7 @@ window.RC_TTS = {
   "202": [
    2,
    9,
-   "Armored Shade"
+   "Slipshade"
   ],
   "203": [
    2,

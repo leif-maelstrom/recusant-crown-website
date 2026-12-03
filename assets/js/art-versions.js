@@ -148,7 +148,7 @@ window.RC_ART_V = {
   "0173-glory-hound": "dd051852",
   "0174-paragon-captain": "a6ea4ff0",
   "0201-creeping-shade": "52fec65d",
-  "0202-armored-shade": "13ad0351",
+  "0202-slipshade": "13ad0351",
   "0203-tenebrous-seed": "a99a8407",
   "0204-ink-wisp": "4bf4e89c",
   "0205-night-warden": "0db484d9",

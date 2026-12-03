@@ -7,10 +7,10 @@ window.RC_TTS = {
  "rows": 7,
  "sheets": [
   "assets/tts/fablemire-r2/sheet-1-6b0eb0f4.jpg",
-  "assets/tts/fablemire-r2/sheet-2-efcca08b.jpg",
+  "assets/tts/fablemire-r2/sheet-2-50a48b9b.jpg",
   "assets/tts/fablemire-r2/sheet-3-aad28184.jpg",
-  "assets/tts/fablemire-r2/sheet-4-c8fa2e8b.jpg",
-  "assets/tts/fablemire-r2/sheet-5-3429f66d.jpg"
+  "assets/tts/fablemire-r2/sheet-4-74b6b9ca.jpg",
+  "assets/tts/fablemire-r2/sheet-5-afeedc44.jpg"
  ],
  "cards": {
   "1": [
@@ -1356,7 +1356,7 @@ window.RC_TTS = {
   "351": [
    3,
    61,
-   "Insistent Martyr"
+   "Martyr's Insistence"
   ],
   "352": [
    3,

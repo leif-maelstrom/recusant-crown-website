@@ -269,7 +269,7 @@ window.RC_ART_V = {
   "0348-candle-page": "fa7dfd6c",
   "0349-choir-cherub": "955fd478",
   "0350-doubtless-zealot": "9dc1a550",
-  "0351-insistent-martyr": "fc0124a1",
+  "0351-martyrs-insistence": "fc0124a1",
   "0352-virtue-of-peace": "bb080658",
   "0353-aureate-king": "fd5dbca8",
   "0354-underlight-angler": "54ab0150",

@@ -6,7 +6,7 @@ window.RC_TTS = {
  "cols": 10,
  "rows": 7,
  "sheets": [
-  "assets/tts/fablemire-r2/sheet-1-84e90c5a.jpg",
+  "assets/tts/fablemire-r2/sheet-1-50d02cca.jpg",
   "assets/tts/fablemire-r2/sheet-2-0ae5a228.jpg",
   "assets/tts/fablemire-r2/sheet-3-d6d5d9c2.jpg",
   "assets/tts/fablemire-r2/sheet-4-a625c0f3.jpg",

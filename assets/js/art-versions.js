@@ -72,7 +72,7 @@ window.RC_ART_V = {
   "0069-hum-along": "b62d1cb4",
   "0070-counting-sheep": "b38b8545",
   "0071-the-boy-who-cried-wolf": "5df9099c",
-  "0072-novice-librarian": "2f909ff2",
+  "0072-novice-librarian": "e883512b",
   "0101-lone-champion": "bc83d9fc",
   "0102-dwarf-miner": "e1d9e071",
   "0103-princess-errant": "2bcc28c6",

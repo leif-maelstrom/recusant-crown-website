@@ -6,11 +6,11 @@ window.RC_TTS = {
  "cols": 10,
  "rows": 7,
  "sheets": [
-  "assets/tts/fablemire-r2/sheet-1-96d6cfd6.jpg",
-  "assets/tts/fablemire-r2/sheet-2-2d55c69d.jpg",
+  "assets/tts/fablemire-r2/sheet-1-3cf348e9.jpg",
+  "assets/tts/fablemire-r2/sheet-2-780abe80.jpg",
   "assets/tts/fablemire-r2/sheet-3-37b46ca7.jpg",
   "assets/tts/fablemire-r2/sheet-4-e1f6d90b.jpg",
-  "assets/tts/fablemire-r2/sheet-5-c30c5881.jpg"
+  "assets/tts/fablemire-r2/sheet-5-489bc5a9.jpg"
  ],
  "cards": {
   "1": [

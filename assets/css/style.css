@@ -2790,3 +2790,8 @@ button.btn {
 @media (max-width: 700px) { .gf-push-dmg { grid-template-columns: 1fr; } .gf-push-card .gf-card { width: 80px; } }
 .gf-todo { margin: 0.2rem 0 0 1.2rem; line-height: 1.45; }
 .gf-chip.gf-dmg { top: auto; bottom: 2px; left: auto; right: 2px; color: #e0806f; }
+.gf-read { background: rgba(0,0,0,0.25); border-radius: 6px; padding: 0.5rem 0.7rem; font-size: 0.95rem; line-height: 1.45; }
+.gf-read p { margin: 0 0 0.5rem; }
+.gf-read-type { color: var(--muted); font-size: 0.85rem; }
+.gf-read-text { color: var(--text); }
+.gf-read .rc-help { margin-top: 0.4rem; }

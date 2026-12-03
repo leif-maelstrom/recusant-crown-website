@@ -6,11 +6,11 @@ window.RC_TTS = {
  "cols": 10,
  "rows": 7,
  "sheets": [
-  "assets/tts/fablemire-r2/sheet-1-30464d66.jpg",
+  "assets/tts/fablemire-r2/sheet-1-973a35df.jpg",
   "assets/tts/fablemire-r2/sheet-2-9356f9d8.jpg",
-  "assets/tts/fablemire-r2/sheet-3-31134a33.jpg",
+  "assets/tts/fablemire-r2/sheet-3-fb961eba.jpg",
   "assets/tts/fablemire-r2/sheet-4-c8fa2e8b.jpg",
-  "assets/tts/fablemire-r2/sheet-5-5e028c3d.jpg"
+  "assets/tts/fablemire-r2/sheet-5-3429f66d.jpg"
  ],
  "cards": {
   "1": [
@@ -771,7 +771,7 @@ window.RC_TTS = {
   "206": [
    2,
    13,
-   "Bubbling Tarslime"
+   "Tar Spill"
   ],
   "207": [
    2,
@@ -976,7 +976,7 @@ window.RC_TTS = {
   "247": [
    2,
    54,
-   "Smokey Glassgoat"
+   "Mirror Herd"
   ],
   "248": [
    2,
@@ -986,7 +986,7 @@ window.RC_TTS = {
   "249": [
    2,
    56,
-   "Gutter Hornblower"
+   "Gutter Fanfare"
   ],
   "250": [
    2,
@@ -996,7 +996,7 @@ window.RC_TTS = {
   "251": [
    2,
    58,
-   "Scavenging Crow"
+   "Crow Gibbet"
   ],
   "252": [
    2,

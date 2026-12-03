@@ -38,7 +38,7 @@ window.RC_STARTER_DECKS = [
       { "qty": 3, "number": 204, "name": "Ink Wisp" },
       { "qty": 3, "number": 203, "name": "Tenebrous Seed" },
       { "qty": 5, "number": 205, "name": "Night Warden" },
-      { "qty": 4, "number": 251, "name": "Scavenging Crow" },
+      { "qty": 4, "number": 251, "name": "Crow Gibbet" },
       { "qty": 3, "number": 210, "name": "Filth Flinger" },
       { "qty": 3, "number": 214, "name": "Master of Thieves" },
       { "qty": 3, "number": 255, "name": "The Old Lag" },

@@ -7,10 +7,10 @@ window.RC_TTS = {
  "rows": 7,
  "sheets": [
   "assets/tts/fablemire-r2/sheet-1-3cf348e9.jpg",
-  "assets/tts/fablemire-r2/sheet-2-5362da0b.jpg",
+  "assets/tts/fablemire-r2/sheet-2-0ae5a228.jpg",
   "assets/tts/fablemire-r2/sheet-3-b8977e1d.jpg",
   "assets/tts/fablemire-r2/sheet-4-a979e659.jpg",
-  "assets/tts/fablemire-r2/sheet-5-199c7d6f.jpg"
+  "assets/tts/fablemire-r2/sheet-5-e840580c.jpg"
  ],
  "cards": {
   "1": [
@@ -1458,184 +1458,194 @@ window.RC_TTS = {
    12,
    "The Little Match Girl"
   ],
-  "401": [
+  "372": [
    4,
    13,
+   "Heavy Hand Paladin"
+  ],
+  "373": [
+   4,
+   14,
+   "Noble Musketeer"
+  ],
+  "401": [
+   4,
+   15,
    "Rude Awakening"
   ],
   "402": [
    4,
-   14,
+   16,
    "Lock"
   ],
   "403": [
    4,
-   15,
+   17,
    "Mulligan's Meditation"
   ],
   "404": [
    4,
-   16,
+   18,
    "Novice Wand"
   ],
   "405": [
    4,
-   17,
+   19,
    "Unadorned Staff"
   ],
   "406": [
    4,
-   18,
+   20,
    "Impermanence"
   ],
   "407": [
    4,
-   19,
+   21,
    "Dream Time"
   ],
   "408": [
    4,
-   20,
+   22,
    "Simple Saber"
   ],
   "409": [
    4,
-   21,
+   23,
    "Swift Spear"
   ],
   "410": [
    4,
-   22,
+   24,
    "Simple Buckler"
   ],
   "411": [
    4,
-   23,
+   25,
    "Sudden Turn"
   ],
   "412": [
    4,
-   24,
+   26,
    "Anti-mage Mine"
   ],
   "413": [
    4,
-   25,
+   27,
    "Tripwire"
   ],
   "414": [
    4,
-   26,
+   28,
    "Mindfog Condensate"
   ],
   "415": [
    4,
-   27,
+   29,
    "Adamant Ingot"
   ],
   "416": [
    4,
-   28,
+   30,
    "Roll Over"
   ],
   "417": [
    4,
-   29,
+   31,
    "Night Watchman"
   ],
   "418": [
    4,
-   30,
+   32,
    "Paperboy"
   ],
   "419": [
    4,
-   31,
+   33,
    "Stone Golem"
   ],
   "420": [
    4,
-   32,
+   34,
    "Familiar Stranger"
   ],
   "421": [
    4,
-   33,
+   35,
    "Paperwork"
   ],
   "422": [
    4,
-   34,
+   36,
    "Déjà Vu"
   ],
   "423": [
    4,
-   35,
+   37,
    "Pop Quiz"
   ],
   "424": [
    4,
-   36,
+   38,
    "Toll Bridge"
   ],
   "425": [
    4,
-   37,
+   39,
    "Lost and Found"
   ],
   "426": [
    4,
-   38,
+   40,
    "Estate Sale"
   ],
   "427": [
    4,
-   39,
+   41,
    "De-Stress the Damsel"
   ],
   "428": [
    4,
-   40,
+   42,
    "Quack"
   ],
   "429": [
    4,
-   41,
+   43,
    "Bawdy Bard"
   ],
   "430": [
    4,
-   42,
+   44,
    "Moving Day"
   ],
   "431": [
    4,
-   43,
+   45,
    "Spare Key"
   ],
   "432": [
    4,
-   44,
+   46,
    "Antique Watch"
   ],
   "433": [
    4,
-   45,
+   47,
    "Village Gossip"
   ],
   "434": [
    4,
-   46,
+   48,
    "Rented Mule"
   ],
   "435": [
    4,
-   47,
+   49,
    "Wellpence Wish"
   ],
   "436": [
    4,
-   48,
+   50,
    "Stone Soup"
   ]
  },

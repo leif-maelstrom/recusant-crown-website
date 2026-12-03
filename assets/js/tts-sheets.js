@@ -6,9 +6,9 @@ window.RC_TTS = {
  "cols": 10,
  "rows": 7,
  "sheets": [
-  "assets/tts/fablemire-r2/sheet-1-97642b44.jpg",
-  "assets/tts/fablemire-r2/sheet-2-dc2e56b2.jpg",
-  "assets/tts/fablemire-r2/sheet-3-d727ac25.jpg",
+  "assets/tts/fablemire-r2/sheet-1-c1f23727.jpg",
+  "assets/tts/fablemire-r2/sheet-2-0811b5c9.jpg",
+  "assets/tts/fablemire-r2/sheet-3-9611995b.jpg",
   "assets/tts/fablemire-r2/sheet-4-143b9163.jpg",
   "assets/tts/fablemire-r2/sheet-5-afeedc44.jpg"
  ],

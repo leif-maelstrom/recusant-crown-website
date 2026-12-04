@@ -9,8 +9,8 @@ window.RC_TTS = {
   "assets/tts/fablemire-r2/sheet-1-c1f23727.jpg",
   "assets/tts/fablemire-r2/sheet-2-374e2ac0.jpg",
   "assets/tts/fablemire-r2/sheet-3-533dedc5.jpg",
-  "assets/tts/fablemire-r2/sheet-4-09b5a11d.jpg",
-  "assets/tts/fablemire-r2/sheet-5-afeedc44.jpg"
+  "assets/tts/fablemire-r2/sheet-4-c8db9a83.jpg",
+  "assets/tts/fablemire-r2/sheet-5-0ef6cdfd.jpg"
  ],
  "cards": {
   "1": [
@@ -1286,7 +1286,7 @@ window.RC_TTS = {
   "337": [
    3,
    47,
-   "Glorious Return"
+   "Hallowed Ground"
   ],
   "338": [
    3,
@@ -1336,7 +1336,7 @@ window.RC_TTS = {
   "347": [
    3,
    57,
-   "Final Absolution"
+   "Sanctuary"
   ],
   "348": [
    3,

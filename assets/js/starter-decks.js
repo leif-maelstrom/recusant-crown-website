@@ -109,8 +109,8 @@ window.RC_STARTER_DECKS = [
       { "qty": 3, "number": 334, "name": "Cathedral Pleroma" },
       { "qty": 3, "number": 369, "name": "Lesser Ascension" },
       { "qty": 3, "number": 371, "name": "The Little Match Girl" },
-      { "qty": 1, "number": 337, "name": "Glorious Return" },
-      { "qty": 1, "number": 347, "name": "Final Absolution" },
+      { "qty": 1, "number": 337, "name": "Hallowed Ground" },
+      { "qty": 1, "number": 347, "name": "Sanctuary" },
       { "qty": 1, "number": 340, "name": "Dive Into the Light" },
       { "qty": 3, "number": 421, "name": "Paperwork" }
     ]

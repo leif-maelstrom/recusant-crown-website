@@ -22,6 +22,7 @@
 (function () {
   'use strict';
   var D = window.RC_DECK, R = window.RC_RENDER;
+  var S = window.RC_SETS;
   var CARDS = window.RC_CARDS || [], STARTERS = window.RC_STARTER_DECKS || [];
   var byNum = {};
   CARDS.forEach(function (c) { byNum[c.number] = c; });
@@ -83,7 +84,25 @@
     }).join('') : '<li class="sb-dim">No saved decks yet.</li>';
     $('sbDraft').hidden = !load(DRAFT_KEY);
     $('sbResume').hidden = !load(GAME_KEY);
+    poolNote();
   }
+  // Which sets the table loads (card-sets.js). Cards outside the format are
+  // left out of the deck when the game starts; the note says which.
+  function poolNote() {
+    var f = S.format(), choices = deckChoices(), lines = [];
+    [0, 1].forEach(function (s) {
+      var k = $('sbDeck' + s).value, ch = choices.filter(function (c) { return c.key === k; })[0];
+      if (!ch) return;
+      var out = S.split(D.resolve(ch.deck).entries).out, n = D.total(out);
+      if (n) lines.push('Seat ' + (s + 1) + ': ' + n + ' card' + (n === 1 ? '' : 's') + ' outside the ' + f.name + ' format left out (' +
+        out.map(function (e) { return e.qty + ' ' + e.card.name; }).join(', ') + ').');
+    });
+    $('sbPool').textContent = lines.join(' ');
+    $('sbPool').hidden = !lines.length;
+  }
+  S.picker($('sbFormat'), poolNote);
+  $('sbDeck0').addEventListener('change', poolNote);
+  $('sbDeck1').addEventListener('change', poolNote);
   function addDeck(deck, name) {
     var r = D.resolve(deck);
     if (!r.entries.length) { say('None of those cards are in the current set.', true); return; }
@@ -134,10 +153,10 @@
     return seat;
   }
   function newGame(opts) {
-    G = { v: 1, seq: 0, turn: 1, active: 0, view: 0, lanes: opts.lanes, cards: {}, seats: [] };
+    G = { v: 1, seq: 0, turn: 1, active: 0, view: 0, lanes: opts.lanes, format: S.current(), cards: {}, seats: [] };
     opts.decks.forEach(function (deck, s) {
       var seat = emptySeat(opts.names[s] || deck.name || 'Seat ' + (s + 1), opts.lanes);
-      D.resolve(deck).entries.forEach(function (e) {
+      S.split(D.resolve(deck).entries).keep.forEach(function (e) {
         for (var i = 0; i < e.qty; i++) { var id = 'c' + (++G.seq); G.cards[id] = { id: id, num: e.card.number, owner: s }; seat.dream.push(id); }
       });
       shuffle(seat.dream);

@@ -37,6 +37,7 @@
 // and frees it when closed.
 (function () {
   var D = window.RC_DECK, R = window.RC_RENDER;
+  var S = window.RC_SETS;
   var CARDS = window.RC_CARDS || [], STARTERS = window.RC_STARTER_DECKS || [];
   var byNum = {};
   CARDS.forEach(function (c) { byNum[c.number] = c; });
@@ -87,6 +88,7 @@
     }).join('') : '<li class="gf-dim">No saved decks yet.</li>';
     $('gfDraft').hidden = !load(DRAFT_KEY);
     $('gfResume').hidden = !load(GAME_KEY);
+    if (S) poolNote();
   }
 
   function addDeck(deck, name) {
@@ -143,10 +145,10 @@
   }
 
   function newGame(decks) {
-    G = { v: 1, seq: 0, turn: 1, active: 0, view: 0, autoSpin: true, cards: {}, seats: [] };
+    G = { v: 1, seq: 0, turn: 1, active: 0, view: 0, autoSpin: true, format: S.current(), cards: {}, seats: [] };
     decks.forEach(function (deck, s) {
       var seat = emptySeat(deck.name || 'Seat ' + (s + 1));
-      D.resolve(deck).entries.forEach(function (e) {
+      S.split(D.resolve(deck).entries).keep.forEach(function (e) {
         for (var i = 0; i < e.qty; i++) { var id = 'c' + (++G.seq); G.cards[id] = { id: id, num: e.card.number, owner: s }; seat.dream.push(id); }
       });
       shuffle(seat.dream);
@@ -1362,6 +1364,28 @@
     var g = load(GAME_KEY); if (!g || !g.seats) return;
     G = g; undo = []; showGame();
   });
+
+  // ================= Format =================
+  // Which sets the table loads (card-sets.js). Cards outside the format are
+  // left out of the deck when the game starts; the note says which.
+  function pickedDeck(s) {
+    var k = $('gfDeck' + s).value;
+    return (deckChoices().filter(function (c) { return c.key === k; })[0] || {}).deck;
+  }
+  function poolNote() {
+    var f = S.format(), lines = [];
+    [0, 1].forEach(function (s) {
+      var d = pickedDeck(s); if (!d) return;
+      var out = S.split(D.resolve(d).entries).out;
+      if (out.length) lines.push('Seat ' + (s + 1) + ': ' + D.total(out) + ' card' + (D.total(out) === 1 ? '' : 's') + ' outside the ' + f.name +
+        ' format will be left out (' + out.map(function (e) { return e.qty + ' ' + e.card.name; }).join(', ') + ').');
+    });
+    $('gfPool').textContent = lines.join(' ');
+    $('gfPool').hidden = !lines.length;
+  }
+  S.picker($('gfFormat'), poolNote);
+  $('gfDeck0').addEventListener('change', poolNote);
+  $('gfDeck1').addEventListener('change', poolNote);
 
   fillSetup();
 })();

@@ -6,11 +6,11 @@ window.RC_TTS = {
  "cols": 10,
  "rows": 7,
  "sheets": [
-  "assets/tts/fablemire-r2/sheet-1-c1f23727.jpg",
-  "assets/tts/fablemire-r2/sheet-2-0811b5c9.jpg",
-  "assets/tts/fablemire-r2/sheet-3-533dedc5.jpg",
-  "assets/tts/fablemire-r2/sheet-4-09b5a11d.jpg",
-  "assets/tts/fablemire-r2/sheet-5-afeedc44.jpg"
+  "assets/tts/fablemire-r2/sheet-1-63042ba8.jpg",
+  "assets/tts/fablemire-r2/sheet-2-7b739704.jpg",
+  "assets/tts/fablemire-r2/sheet-3-cefec735.jpg",
+  "assets/tts/fablemire-r2/sheet-4-9b6d6c86.jpg",
+  "assets/tts/fablemire-r2/sheet-5-0ef6cdfd.jpg"
  ],
  "cards": {
   "1": [
@@ -496,7 +496,7 @@ window.RC_TTS = {
   "125": [
    1,
    27,
-   "Arrogant Flipstrike"
+   "Shoulder Check"
   ],
   "126": [
    1,
@@ -1286,7 +1286,7 @@ window.RC_TTS = {
   "337": [
    3,
    47,
-   "Glorious Return"
+   "Hallowed Ground"
   ],
   "338": [
    3,
@@ -1336,7 +1336,7 @@ window.RC_TTS = {
   "347": [
    3,
    57,
-   "Final Absolution"
+   "Sanctuary"
   ],
   "348": [
    3,

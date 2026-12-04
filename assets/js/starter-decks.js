@@ -76,7 +76,7 @@ window.RC_STARTER_DECKS = [
       { "qty": 3, "number": 121, "name": "Quickslash" },
       { "qty": 3, "number": 122, "name": "Slipstrike Flurry" },
       { "qty": 3, "number": 124, "name": "Stunning Strike" },
-      { "qty": 3, "number": 125, "name": "Arrogant Flipstrike" },
+      { "qty": 3, "number": 125, "name": "Shoulder Check" },
       { "qty": 3, "number": 135, "name": "Wind Up" },
       { "qty": 3, "number": 136, "name": "Pewter Chain" },
       { "qty": 3, "number": 171, "name": "The Twelve Dancing Princesses" },
@@ -109,8 +109,8 @@ window.RC_STARTER_DECKS = [
       { "qty": 3, "number": 334, "name": "Cathedral Pleroma" },
       { "qty": 3, "number": 369, "name": "Lesser Ascension" },
       { "qty": 3, "number": 371, "name": "The Little Match Girl" },
-      { "qty": 1, "number": 337, "name": "Glorious Return" },
-      { "qty": 1, "number": 347, "name": "Final Absolution" },
+      { "qty": 1, "number": 337, "name": "Hallowed Ground" },
+      { "qty": 1, "number": 347, "name": "Sanctuary" },
       { "qty": 1, "number": 340, "name": "Dive Into the Light" },
       { "qty": 3, "number": 421, "name": "Paperwork" }
     ]

@@ -76,7 +76,7 @@ window.RC_STARTER_DECKS = [
       { "qty": 3, "number": 121, "name": "Quickslash" },
       { "qty": 3, "number": 122, "name": "Slipstrike Flurry" },
       { "qty": 3, "number": 124, "name": "Stunning Strike" },
-      { "qty": 3, "number": 125, "name": "Arrogant Flipstrike" },
+      { "qty": 3, "number": 125, "name": "Shoulder Check" },
       { "qty": 3, "number": 135, "name": "Wind Up" },
       { "qty": 3, "number": 136, "name": "Pewter Chain" },
       { "qty": 3, "number": 171, "name": "The Twelve Dancing Princesses" },

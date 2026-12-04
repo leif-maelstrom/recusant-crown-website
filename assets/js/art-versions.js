@@ -97,7 +97,7 @@ window.RC_ART_V = {
   "0122-slipstrike-flurry": "17df9725",
   "0123-memento": "9d28407b",
   "0124-stunning-strike": "6ae54c79",
-  "0125-arrogant-flipstrike": "cf38eae4",
+  "0125-shoulder-check": "cf38eae4",
   "0126-notched-longsword": "fde3bf05",
   "0127-hearts-torn-battlecry": "7762bda2",
   "0128-taunting-laugh": "6d9bafaa",

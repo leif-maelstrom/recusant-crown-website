@@ -7,7 +7,7 @@ window.RC_TTS = {
  "rows": 7,
  "sheets": [
   "assets/tts/fablemire-r2/sheet-1-c1f23727.jpg",
-  "assets/tts/fablemire-r2/sheet-2-e1145bfc.jpg",
+  "assets/tts/fablemire-r2/sheet-2-374e2ac0.jpg",
   "assets/tts/fablemire-r2/sheet-3-533dedc5.jpg",
   "assets/tts/fablemire-r2/sheet-4-09b5a11d.jpg",
   "assets/tts/fablemire-r2/sheet-5-afeedc44.jpg"
@@ -496,7 +496,7 @@ window.RC_TTS = {
   "125": [
    1,
    27,
-   "Arrogant Flipstrike"
+   "Shoulder Check"
   ],
   "126": [
    1,

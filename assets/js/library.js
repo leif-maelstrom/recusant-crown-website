@@ -70,7 +70,7 @@
       '<div class="library-card-meta"></div>';
     info.querySelector('.library-card-name').textContent = card.name;
     info.querySelector('.library-card-meta').textContent =
-      [card.faction, card.kind, card.rarity].filter(Boolean).join(' \u00b7 ');
+      [card.release, card.faction, card.kind, card.rarity].filter(Boolean).join(' \u00b7 ');
 
     var actions = document.createElement('div');
     actions.className = 'library-card-actions';

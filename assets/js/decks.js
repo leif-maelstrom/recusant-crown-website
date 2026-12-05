@@ -8,6 +8,7 @@
   var picker = document.getElementById('deckPicker');
   if (!picker || !D) return;
 
+  var S = window.RC_SETS;
   var cards = (window.RC_CARDS || []).slice().sort(function (a, b) { return a.number - b.number; });
   var view = document.getElementById('deck');
   var groups = document.getElementById('deckGroups');
@@ -430,7 +431,7 @@
   });
 
   var search = $('builderSearch');
-  var selects = Array.prototype.slice.call(document.querySelectorAll('#builderFilters select'));
+  var selects = Array.prototype.slice.call(document.querySelectorAll('#builderFilters select[data-filter]'));
   var costSelect = document.querySelector('#builderFilters [data-filter="cost"]');
   var costs = [];
   cards.forEach(function (c) { if (c.cost !== undefined && costs.indexOf(c.cost) === -1) costs.push(c.cost); });
@@ -450,7 +451,7 @@
     var qTight = q.replace(/ /g, '');
     var count = 0;
     tiles.forEach(function (t) {
-      var hit = selects.every(function (sel) {
+      var hit = S.allows(t.card) && selects.every(function (sel) {
         return !sel.value || String(t.card[sel.getAttribute('data-filter')]) === sel.value;
       }) && (!q || t.haystack.indexOf(' ' + q) !== -1 || t.name.replace(/ /g, '').indexOf(qTight) !== -1);
       t.el.hidden = !hit;
@@ -460,8 +461,12 @@
         if (!t.drawn && !builder.hidden) { t.drawn = true; window.RC_RENDER.lazy(t.img, t.card); }
       }
     });
-    $('builderCount').textContent = count + ' of ' + cards.length + ' cards';
+    $('builderCount').textContent = count + ' of ' + cards.filter(function (c) { return S.allows(c); }).length +
+      ' cards in ' + S.format(S.current()).name;
   }
+  // The format picker (card-sets.js): the browser shows only that format's
+  // cards, and the deck check flags any card outside it.
+  S.picker($('builderFormat'), function () { filter(); refresh(); });
   search.addEventListener('input', filter);
   selects.forEach(function (s) { s.addEventListener('change', filter); });
 

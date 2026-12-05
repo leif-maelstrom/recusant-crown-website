@@ -38,7 +38,9 @@
           <label>Anchors per lane <input id="sbAnchors" type="number" min="0" max="9" value="3" inputmode="numeric"></label>
           <label>Opening hand <input id="sbHand" type="number" min="0" max="20" value="7" inputmode="numeric"></label>
           <label>Goes first <select id="sbFirst"><option value="r">Random</option><option value="0">Seat 1</option><option value="1">Seat 2</option></select></label>
+          <label>Format <select id="sbFormat"></select></label>
         </div>
+        <p class="sb-dim" id="sbPool" hidden></p>
         <div class="sb-row">
           <button class="sb-btn sb-primary" id="sbStart" type="button">Start</button>
           <button class="sb-btn" id="sbResume" type="button" hidden>Resume game</button>
@@ -77,14 +79,15 @@
   </div>
   <div class="sb-toast" id="sbToast" aria-live="polite"></div>
 
-  <script src="assets/js/card-data.js?v=6bc818ed"></script>
+  <script src="assets/js/card-data.js?v=0ddd5ae6"></script>
   <script src="assets/js/art-versions.js?v=43bcf791"></script>
-  <script src="assets/js/card-render.js?v=02748e3a"></script>
-  <script src="assets/js/deck-format.js?v=26e8467d"></script>
+  <script src="assets/js/card-render.js?v=9db4f981"></script>
+  <script src="assets/js/card-sets.js?v=bbb55819"></script>
+  <script src="assets/js/deck-format.js?v=d6a5b00a"></script>
   <script src="assets/js/starter-decks.js?v=90f43b0e"></script>
   <script src="assets/js/card-fx.js?v=f67a8919"></script>
   <script src="assets/js/rulebook-data.js?v=cfd860d2"></script>
   <script src="assets/js/card-help.js?v=5a996b2c"></script>
-  <script src="assets/js/sandbox.js?v=7706a81a"></script>
+  <script src="assets/js/sandbox.js?v=8f0ef41e"></script>
 </body>
 </html>

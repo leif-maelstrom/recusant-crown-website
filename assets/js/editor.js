@@ -12,7 +12,7 @@
   var API = 'https://api.github.com/repos/' + OWNER + '/' + REPO;
   var DATA = 'assets/js/card-data.js';
   var PAGES = ['library.html', 'cards.html'];   // pages that load card-data.js
-  var KEYS = ['number', 'set', 'name', 'image', 'art', 'artist', 'faction', 'factions', 'kind', 'cost', 'type', 'markers', 'rarity', 'bloom', 'power', 'bounty', 'bountyFaction', 'text'];
+  var KEYS = ['number', 'set', 'release', 'name', 'image', 'art', 'artist', 'faction', 'factions', 'kind', 'cost', 'type', 'markers', 'rarity', 'bloom', 'power', 'bounty', 'bountyFaction', 'text'];
   var STORE = 'rc-editor-token';
   var ART_W = 1000, ART_H = 620;
 
@@ -224,6 +224,7 @@
       box.checked = !!c.markers && c.markers.indexOf(box.value) !== -1;
     });
     ['number', 'set', 'artist', 'name', 'faction', 'kind', 'rarity', 'type', 'text'].forEach(function (k) { f[k].value = c[k] == null ? '' : c[k]; });
+    f.release.value = c.release || 'Base';
     f.cost.value = c.cost;
     f.bloom.value = c.bloom == null ? '' : c.bloom;
     f.power.value = c.power == null ? '' : c.power;
@@ -254,6 +255,7 @@
     var c = {
       number: num,
       set: f.set.value.trim(),
+      release: f.release.value,
       name: name,
       image: 'assets/cards/' + pad(num) + '-' + slug(name) + '.jpg',
       art: upload || !current ? true : current.art !== false,   // false: no art yet

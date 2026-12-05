@@ -190,7 +190,7 @@
     return LIMITS[card.rarity] || 1;
   }
 
-  function check(entries) {
+  function check(entries, formatId) {
     var problems = [];
     var n = total(entries);
     if (n < MIN_CARDS) problems.push(n + ' cards: a deck needs at least ' + MIN_CARDS + '.');
@@ -203,6 +203,17 @@
     });
     var legends = total(entries.filter(function (e) { return e.card.rarity === 'Legendary'; }));
     if (legends > MAX_LEGENDARIES) problems.push(legends + ' Legendaries: a deck may hold ' + MAX_LEGENDARIES + ' at most.');
+    // Cards outside the chosen format (card-sets.js), when the page has one.
+    var S = window.RC_SETS;
+    if (S) {
+      var out = S.split(entries, formatId).out;
+      if (out.length) {
+        var f = S.format(formatId || S.current());
+        var n = total(out);
+        problems.push(n + (n === 1 ? ' card' : ' cards') + ' outside the ' + f.name + ' format (' + f.note + '): ' +
+          out.map(function (e) { return e.qty + ' × ' + e.card.name + ' (' + S.setOf(e.card) + ')'; }).join(', ') + '.');
+      }
+    }
     return problems;
   }
 

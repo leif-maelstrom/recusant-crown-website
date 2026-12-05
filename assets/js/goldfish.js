@@ -249,7 +249,9 @@
     }
     var at = dest.before ? list.indexOf(dest.before) : -1;
     if (dest.z === 'lane' && isWall(id) && !laneToLaneSame(from, dest, s)) list.unshift(id);   // A51: Walls enter at the Front
-    else if (at >= 0) list.splice(at, 0, id); else if (dest.top) list.unshift(id); else list.push(id);
+    else if (at >= 0) list.splice(at, 0, id);
+    else if (dest.nth) list.splice(Math.min(dest.nth - 1, list.length), 0, id);   // Nth from the top (1 = top)
+    else if (dest.top) list.unshift(id); else list.push(id);
   }
 
   // A Quest whose creature leaves the battlefield fades (Rules Bible XVII
@@ -606,7 +608,9 @@
     opp += btn('Their spell zone', 'to', ' data-z="spell" data-s="' + other + '"') + btn('Their Reserve', 'to', ' data-z="reserve" data-s="' + other + '"');
     groups.push(['Give to ' + esc(G.seats[other].name) + ' (they control it)', opp]);
     groups.push([onField ? 'Leave the battlefield' : 'Other zones', btn('Hand', 'to', ' data-z="hand"') + btn('Fade', 'to', ' data-z="fade"') + btn('Oblivion', 'to', ' data-z="obl"') +
-      btn('Top of Dream', 'to', ' data-z="dream" data-top="1"') + btn('Bottom of Dream', 'to', ' data-z="dream"')]);
+      btn('Top of Dream', 'to', ' data-z="dream" data-top="1"') + btn('Bottom of Dream', 'to', ' data-z="dream"') +
+      '<span class="gf-nth"><input id="gfNth" type="number" value="2" min="1" max="99" aria-label="Place from the top of the Dream">' +
+      btn('From top of Dream', 'to', ' data-z="dream" data-nth="1"') + '</span>']);
     openSheet(head + '<div class="gf-sheet-body">' + h + groups.map(function (gr) { return '<div class="gf-group"><h4>' + gr[0] + '</h4><div>' + gr[1] + '</div></div>'; }).join('') + '</div>');
     $('gfSheetBox').dataset.id = id;
     // A larger copy for reading the text, freed when the sheet closes.
@@ -684,7 +688,9 @@
         G.seats[1 - w.s].majesty += 1;
         toast(seat.name + "'s anchor breaks: " + nameOf(id) + ' goes to their hand (cast it now if you like). ' + G.seats[1 - w.s].name + ' gains 1 Majesty.');
       } else if (a === 'to') {
-        move(id, { z: b.dataset.z, s: b.dataset.s == null ? null : +b.dataset.s, l: b.dataset.l == null ? null : +b.dataset.l, top: !!b.dataset.top });
+        var nth = b.dataset.nth ? Math.max(1, Math.floor(+($('gfNth') || {}).value || 1)) : 0;
+        move(id, { z: b.dataset.z, s: b.dataset.s == null ? null : +b.dataset.s, l: b.dataset.l == null ? null : +b.dataset.l, top: !!b.dataset.top, nth: nth });
+        if (nth > 1) toast(nameOf(id) + ' goes ' + nth + (nth % 10 === 2 && nth % 100 !== 12 ? 'nd' : nth % 10 === 3 && nth % 100 !== 13 ? 'rd' : nth % 10 === 1 && nth % 100 !== 11 ? 'st' : 'th') + ' from the top of its Dream.');
       }
     });
     if (a === 'chapter' && G.cards[id]) {   // run the new chapter's drafted steps, if any

@@ -2732,6 +2732,8 @@ button.btn {
 .gf-wide { flex-basis: 100%; }
 .gf-group h4 { font-size: 0.75rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.04em; font-weight: normal; margin-bottom: 0.25rem; }
 .gf-group div { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.gf-nth { display: inline-flex; gap: 0.3rem; align-items: center; }
+.gf-nth input { width: 3.2rem; background: #24201b; color: var(--text); border: 1px solid #3a342d; border-radius: 5px; padding: 0.25rem 0.35rem; font: inherit; font-size: 0.82rem; }
 .gf-grid { --gf-w: 84px; }
 .gf-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.6rem; align-items: end; }
 .gf-form label { display: flex; flex-direction: column; gap: 0.2rem; color: var(--muted); font-size: 0.85rem; }

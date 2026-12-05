@@ -8,8 +8,8 @@ window.RC_TTS = {
  "sheets": [
   "assets/tts/fablemire-r2/sheet-1-ed4f2448.jpg",
   "assets/tts/fablemire-r2/sheet-2-b8818daa.jpg",
-  "assets/tts/fablemire-r2/sheet-3-c433d432.jpg",
-  "assets/tts/fablemire-r2/sheet-4-7a9085ca.jpg",
+  "assets/tts/fablemire-r2/sheet-3-3a24dd41.jpg",
+  "assets/tts/fablemire-r2/sheet-4-8b19f533.jpg",
   "assets/tts/fablemire-r2/sheet-5-d4335594.jpg",
   "assets/tts/fablemire-r2/sheet-6-076aa985.jpg"
  ],
@@ -1222,7 +1222,7 @@ window.RC_TTS = {
   "274": [
    3,
    34,
-   "Ink Revenant"
+   "The Ink Pits"
   ],
   "275": [
    3,

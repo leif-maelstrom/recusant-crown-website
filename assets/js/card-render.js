@@ -229,10 +229,9 @@
   function slug(name) { return name.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   // What the footer prints before the number: the card's set and revision.
   function setCode(card) {
-    var set = card.set || 'Fablemire-r2';
-    if (!card.release) return set;
-    var rev = /-(r\d+)$/.exec(set);
-    return card.release + (rev ? '-' + rev[1] : '');
+    // A card with no release yet counts as Base, as in card-sets.js.
+    var rev = /-(r\d+)$/.exec(card.set || 'Fablemire-r2');
+    return (card.release || 'Base') + (rev ? '-' + rev[1] : '');
   }
 
   function pad(n) { return ('000' + n).slice(-4); }

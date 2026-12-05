@@ -227,6 +227,13 @@
   }
 
   function slug(name) { return name.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  // What the footer prints before the number: the card's set and revision.
+  function setCode(card) {
+    // A card with no release yet counts as Base, as in card-sets.js.
+    var rev = /-(r\d+)$/.exec(card.set || 'Fablemire-r2');
+    return (card.release || 'Base') + (rev ? '-' + rev[1] : '');
+  }
+
   function pad(n) { return ('000' + n).slice(-4); }
   function artPath(card) { return 'assets/card-art/' + pad(card.number) + '-' + slug(card.name) + '.jpg'; }
   // The address the art is loaded from: artPath plus the file's version tag
@@ -735,7 +742,9 @@
 
       // Footer, just above the text box's bottom edge: set and number between
       // the bloom and power icons, the artist between power and bounty.
-      line(ctx, (card.set || 'Fablemire-r2') + '-#' + pad(card.number), BODY, 24, 217, 986, 186, 'center');
+      // The set is the card's own (release: Base or an expansion) with the
+      // revision from its set field, e.g. Base-r2-#0001, Fablemire-r2-#0011.
+      line(ctx, setCode(card) + '-#' + pad(card.number), BODY, 24, 217, 986, 186, 'center');
       credit(ctx, 'Art: ' + (card.artist || 'TBD'), 522, 986, 200);
 
       // Cost, kept clear of the border.

@@ -147,6 +147,9 @@ window.RC_ART_V = {
   "0172-storied-hero": "25052cb8",
   "0173-glory-hound": "d96b7f1b",
   "0174-paragon-captain": "a6ea4ff0",
+  "0180-queen-of-the-long-march": "a904729d",
+  "0182-undefeated-grand-champion": "8c511158",
+  "0183-siege-ogre": "60c0bc1a",
   "0201-creeping-shade": "52fec65d",
   "0202-slipshade": "83cbeee5",
   "0203-tenebrous-seed": "a99a8407",
@@ -219,6 +222,8 @@ window.RC_ART_V = {
   "0270-blacksand-hourglass": "cf744f37",
   "0271-bluebeard": "bc12908e",
   "0272-shade-maiden": "1270957a",
+  "0275-the-fence": "ef93fd4c",
+  "0278-stolen-spell": "a962d643",
   "0301-marble-cherub": "e1edf6ba",
   "0302-ivory-courier": "5fbfb606",
   "0303-lone-sunflower": "ab113b9f",
@@ -292,6 +297,8 @@ window.RC_ART_V = {
   "0371-the-little-match-girl": "a9d7e041",
   "0372-heavy-hand-paladin": "ebf4de8e",
   "0373-noble-musketeer": "aa7d471f",
+  "0376-grand-inquisitor": "ee71c7b9",
+  "0378-rapture": "fc4ffadf",
   "0401-rude-awakening": "8e07d48f",
   "0402-lock": "b7ec8ff1",
   "0403-mulligans-meditation": "c03b5c6b",
@@ -327,5 +334,6 @@ window.RC_ART_V = {
   "0433-village-gossip": "03d7a682",
   "0434-rented-mule": "80a24f41",
   "0435-wellpence-wish": "8e3336c1",
-  "0436-stone-soup": "f0dbec19"
+  "0436-stone-soup": "f0dbec19",
+  "0444-last-call": "d241ae3c"
 };

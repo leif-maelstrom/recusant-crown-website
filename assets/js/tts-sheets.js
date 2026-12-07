@@ -6,12 +6,14 @@ window.RC_TTS = {
  "cols": 10,
  "rows": 7,
  "sheets": [
-  "assets/tts/fablemire-r2/sheet-1-942697a6.jpg",
+  "assets/tts/fablemire-r2/sheet-1-d5e0bc18.jpg",
   "assets/tts/fablemire-r2/sheet-2-75e8f640.jpg",
-  "assets/tts/fablemire-r2/sheet-3-ff582c7e.jpg",
-  "assets/tts/fablemire-r2/sheet-4-35a6b28c.jpg",
-  "assets/tts/fablemire-r2/sheet-5-f4216073.jpg",
-  "assets/tts/fablemire-r2/sheet-6-5b4aecbc.jpg"
+  "assets/tts/fablemire-r2/sheet-3-7e66c362.jpg",
+  "assets/tts/fablemire-r2/sheet-4-57f74248.jpg",
+  "assets/tts/fablemire-r2/sheet-5-2526cd1f.jpg",
+  "assets/tts/fablemire-r2/sheet-6-d3c29047.jpg",
+  "assets/tts/fablemire-r2/sheet-7-766686a0.jpg",
+  "assets/tts/fablemire-r2/sheet-8-00075ffe.jpg"
  ],
  "cards": {
   "1": [
@@ -1469,395 +1471,1050 @@ window.RC_TTS = {
    14,
    "Honk Wrangler"
   ],
-  "345": [
-   4,
-   15,
-   "Recumbent Princess"
-  ],
   "346": [
    4,
-   16,
+   15,
    "Purifying Sermon"
   ],
   "347": [
    4,
-   17,
+   16,
    "Sanctuary"
   ],
   "348": [
    4,
-   18,
+   17,
    "Candle Page"
   ],
   "349": [
    4,
-   19,
+   18,
    "Choir Cherub"
   ],
   "350": [
    4,
-   20,
+   19,
    "Doubtless Zealot"
   ],
   "351": [
    4,
-   21,
+   20,
    "Martyr's Insistence"
   ],
   "352": [
    4,
-   22,
+   21,
    "Virtue of Peace"
   ],
   "353": [
    4,
-   23,
+   22,
    "Aureate King"
   ],
   "354": [
    4,
-   24,
+   23,
    "Underlight Angler"
   ],
   "355": [
    4,
-   25,
+   24,
    "The Glass Slipper"
   ],
   "356": [
    4,
-   26,
+   25,
    "Misophonia"
   ],
   "357": [
    4,
-   27,
+   26,
    "Edict of Silence"
   ],
   "358": [
    4,
-   28,
+   27,
    "Seek the Grail"
   ],
   "359": [
    4,
-   29,
+   28,
    "The Last Page"
   ],
   "360": [
    4,
-   30,
+   29,
    "Gag Order"
   ],
   "361": [
    4,
-   31,
+   30,
    "Swan Maiden"
   ],
   "362": [
    4,
-   32,
+   31,
    "Lantern Angel"
   ],
   "363": [
    4,
-   33,
+   32,
    "Choir Recruiter"
   ],
   "364": [
    4,
-   34,
+   33,
    "Fairy Godmother"
   ],
   "365": [
    4,
-   35,
+   34,
    "Midnight Bell"
   ],
   "366": [
    4,
-   36,
+   35,
    "Glass Coffin"
   ],
   "367": [
    4,
-   37,
+   36,
    "Prism Ward"
   ],
   "368": [
    4,
-   38,
+   37,
    "Hedge of Briars"
   ],
   "369": [
    4,
-   39,
+   38,
    "Lesser Ascension"
   ],
   "370": [
    4,
-   40,
+   39,
    "Dawn Acolyte"
   ],
   "371": [
    4,
-   41,
+   40,
    "The Little Match Girl"
   ],
   "372": [
    4,
-   42,
+   41,
    "Heavy Hand Paladin"
   ],
   "373": [
    4,
-   43,
+   42,
    "Noble Musketeer"
   ],
   "374": [
    4,
-   44,
+   43,
    "Mendicant Cleric"
   ],
   "375": [
    4,
-   45,
+   44,
    "Seraph of Ashes"
   ],
   "376": [
    4,
-   46,
+   45,
    "Grand Inquisitor"
   ],
   "377": [
    4,
-   47,
+   46,
    "The Martyrs' Steps"
   ],
   "378": [
    4,
-   48,
+   47,
    "Rapture"
   ],
   "401": [
    4,
-   49,
+   48,
    "Rude Awakening"
   ],
   "402": [
    4,
-   50,
+   49,
    "Lock"
   ],
   "403": [
    4,
-   51,
+   50,
    "Mulligan's Meditation"
   ],
   "404": [
    4,
-   52,
+   51,
    "Novice Wand"
   ],
   "405": [
    4,
-   53,
+   52,
    "Unadorned Staff"
   ],
   "406": [
    4,
-   54,
+   53,
    "Impermanence"
   ],
   "407": [
    4,
-   55,
+   54,
    "Dream Time"
   ],
   "408": [
    4,
-   56,
+   55,
    "Simple Saber"
   ],
   "409": [
    4,
-   57,
+   56,
    "Swift Spear"
   ],
   "410": [
    4,
-   58,
+   57,
    "Simple Buckler"
   ],
   "411": [
    4,
-   59,
+   58,
    "Sudden Turn"
   ],
   "412": [
    4,
-   60,
+   59,
    "Anti-mage Mine"
   ],
   "413": [
    4,
-   61,
+   60,
    "Tripwire"
   ],
   "414": [
    4,
-   62,
+   61,
    "Mindfog Condensate"
   ],
   "415": [
    4,
-   63,
+   62,
    "Adamant Ingot"
   ],
   "416": [
    4,
-   64,
+   63,
    "Roll Over"
   ],
   "417": [
    4,
-   65,
+   64,
    "Night Watchman"
   ],
   "418": [
    4,
-   66,
+   65,
    "Paperboy"
   ],
   "419": [
    4,
-   67,
+   66,
    "Stone Golem"
   ],
   "420": [
    4,
-   68,
+   67,
    "Familiar Stranger"
   ],
   "421": [
-   5,
-   0,
+   4,
+   68,
    "Paperwork"
   ],
   "422": [
    5,
-   1,
+   0,
    "Déjà Vu"
   ],
   "423": [
    5,
-   2,
+   1,
    "Pop Quiz"
   ],
   "424": [
    5,
-   3,
+   2,
    "Toll Bridge"
   ],
   "425": [
    5,
-   4,
+   3,
    "Lost and Found"
   ],
   "426": [
    5,
-   5,
+   4,
    "Estate Sale"
   ],
   "427": [
    5,
-   6,
+   5,
    "De-Stress the Damsel"
   ],
   "428": [
    5,
-   7,
+   6,
    "Quack"
   ],
   "429": [
    5,
-   8,
+   7,
    "Bawdy Bard"
   ],
   "430": [
    5,
-   9,
+   8,
    "Moving Day"
   ],
   "431": [
    5,
-   10,
+   9,
    "Spare Key"
   ],
   "432": [
    5,
-   11,
+   10,
    "Antique Watch"
   ],
   "433": [
    5,
-   12,
+   11,
    "Village Gossip"
   ],
   "434": [
    5,
-   13,
+   12,
    "Rented Mule"
   ],
   "435": [
    5,
-   14,
+   13,
    "Wellpence Wish"
   ],
   "436": [
    5,
-   15,
+   14,
    "Stone Soup"
   ],
   "437": [
    5,
-   16,
+   15,
    "Night Shift Janitor"
   ],
   "438": [
    5,
-   17,
+   16,
    "Substitute Teacher"
   ],
   "439": [
    5,
-   18,
+   17,
    "Product Recall"
   ],
   "440": [
    5,
-   19,
+   18,
    "Lucky Rabbit's Foot"
   ],
   "441": [
    5,
-   20,
+   19,
    "Picket Fence"
   ],
   "442": [
    5,
-   21,
+   20,
    "Gridlock"
   ],
   "443": [
    5,
-   22,
+   21,
    "Snooze Button"
   ],
   "444": [
    5,
-   23,
+   22,
    "Last Call"
+  ],
+  "501": [
+   5,
+   23,
+   "Wee Winky Watchman"
+  ],
+  "502": [
+   5,
+   24,
+   "Feline Fiddler"
+  ],
+  "503": [
+   5,
+   25,
+   "Humpty Dumpty Cannoneers"
+  ],
+  "504": [
+   5,
+   26,
+   "Lamplit Storyteller"
+  ],
+  "505": [
+   5,
+   27,
+   "Eerie Ent-Thing"
+  ],
+  "506": [
+   5,
+   28,
+   "One Night Centenarian"
+  ],
+  "507": [
+   5,
+   29,
+   "Red Hound Vagabond"
+  ],
+  "508": [
+   5,
+   30,
+   "Ole Shut-Eye, the Sandman"
+  ],
+  "509": [
+   5,
+   31,
+   "Patchy Flute-Goblin"
+  ],
+  "510": [
+   5,
+   32,
+   "Silver Nightingale"
+  ],
+  "511": [
+   5,
+   33,
+   "Cloudtop Giant"
+  ],
+  "512": [
+   5,
+   34,
+   "Madame Von Brant, Keeper of Rhymes"
+  ],
+  "513": [
+   5,
+   35,
+   "Bare Cupboard"
+  ],
+  "514": [
+   5,
+   36,
+   "Misposition"
+  ],
+  "515": [
+   5,
+   37,
+   "Forty Winks"
+  ],
+  "516": [
+   5,
+   38,
+   "Curious Satisfaction"
+  ],
+  "517": [
+   5,
+   39,
+   "Once More, With Feeling"
+  ],
+  "518": [
+   5,
+   40,
+   "Kiss the Frog"
+  ],
+  "519": [
+   5,
+   41,
+   "Fall Forever"
+  ],
+  "520": [
+   5,
+   42,
+   "Cat's Cradle"
+  ],
+  "521": [
+   5,
+   43,
+   "Thought Pin"
+  ],
+  "522": [
+   5,
+   44,
+   "Cat's-Eye Lantern"
+  ],
+  "523": [
+   5,
+   45,
+   "Skin-Changer's Cloak"
+  ],
+  "524": [
+   5,
+   46,
+   "The Frog Throne"
+  ],
+  "525": [
+   5,
+   47,
+   "Pocket Sand"
+  ],
+  "526": [
+   5,
+   48,
+   "Cloud Castle Wall"
+  ],
+  "527": [
+   5,
+   49,
+   "The Land of Nod"
+  ],
+  "528": [
+   5,
+   50,
+   "Bremen Rooster"
+  ],
+  "529": [
+   5,
+   51,
+   "Brave Little Tailor"
+  ],
+  "530": [
+   5,
+   52,
+   "Bearskin Soldier"
+  ],
+  "531": [
+   5,
+   53,
+   "Wolf-Wary Wanderer"
+  ],
+  "532": [
+   5,
+   54,
+   "Iron Skin Hermit"
+  ],
+  "533": [
+   5,
+   55,
+   "Thousand-Fur Beastmaid"
+  ],
+  "534": [
+   5,
+   56,
+   "Curtain-Call Brawler"
+  ],
+  "535": [
+   5,
+   57,
+   "Bremen Musicians"
+  ],
+  "536": [
+   5,
+   58,
+   "Knight of the Long Quest"
+  ],
+  "537": [
+   5,
+   59,
+   "Lady Red, the Rose Hood"
+  ],
+  "538": [
+   5,
+   60,
+   "Trial by Combat"
+  ],
+  "539": [
+   5,
+   61,
+   "Royal Rooster Call"
+  ],
+  "540": [
+   5,
+   62,
+   "Seven at One Blow"
+  ],
+  "541": [
+   5,
+   63,
+   "Once Upon a Rematch"
+  ],
+  "542": [
+   5,
+   64,
+   "Skip to the Good Part"
+  ],
+  "543": [
+   5,
+   65,
+   "Code of Chivalry"
+  ],
+  "544": [
+   5,
+   66,
+   "Inspiring Beauty"
+  ],
+  "545": [
+   5,
+   67,
+   "Long Live the King"
+  ],
+  "546": [
+   5,
+   68,
+   "The Woodcutter's Ax"
+  ],
+  "547": [
+   6,
+   0,
+   "The Sword in the Stone"
+  ],
+  "548": [
+   6,
+   1,
+   "Cudgel-Out-of-the-Sack"
+  ],
+  "549": [
+   6,
+   2,
+   "Break the Curse"
+  ],
+  "550": [
+   6,
+   3,
+   "The Three Little Pigs"
+  ],
+  "551": [
+   6,
+   4,
+   "The Glass Mountain"
+  ],
+  "552": [
+   6,
+   5,
+   "The Waking Mead Hall"
+  ],
+  "553": [
+   6,
+   6,
+   "Pickpocket Magpie"
+  ],
+  "554": [
+   6,
+   7,
+   "Crooked Little Man"
+  ],
+  "555": [
+   6,
+   8,
+   "Flattering Fox"
+  ],
+  "556": [
+   6,
+   9,
+   "Black Cat Crossing"
+  ],
+  "557": [
+   6,
+   10,
+   "Cinder Stepsister"
+  ],
+  "558": [
+   6,
+   11,
+   "Sherwood Bowman"
+  ],
+  "559": [
+   6,
+   12,
+   "Night-Shift Turnkey"
+  ],
+  "560": [
+   6,
+   13,
+   "Impersonator Changeling"
+  ],
+  "561": [
+   6,
+   14,
+   "Tattling Raven"
+  ],
+  "562": [
+   6,
+   15,
+   "Mirror-Wall Reflector"
+  ],
+  "563": [
+   6,
+   16,
+   "Gingerbread Witch"
+  ],
+  "564": [
+   6,
+   17,
+   "Rumpelstiltskin"
+  ],
+  "565": [
+   6,
+   18,
+   "Under-Bridge Troll"
+  ],
+  "566": [
+   6,
+   19,
+   "Rakish Reynard"
+  ],
+  "567": [
+   6,
+   20,
+   "Robber Bridegroom"
+  ],
+  "568": [
+   6,
+   21,
+   "Koschei the Deathless"
+  ],
+  "569": [
+   6,
+   22,
+   "Blotted Page"
+  ],
+  "570": [
+   6,
+   23,
+   "True Love's Kiss"
+  ],
+  "571": [
+   6,
+   24,
+   "Grave Robbing"
+  ],
+  "572": [
+   6,
+   25,
+   "Poisoned Apple"
+  ],
+  "573": [
+   6,
+   26,
+   "Forged Deed"
+  ],
+  "574": [
+   6,
+   27,
+   "Plot Twist"
+  ],
+  "575": [
+   6,
+   28,
+   "Guard Rotation"
+  ],
+  "576": [
+   6,
+   29,
+   "Devil's Deal"
+  ],
+  "577": [
+   6,
+   30,
+   "Lockpick Set"
+  ],
+  "578": [
+   6,
+   31,
+   "The Hidden Cap"
+  ],
+  "579": [
+   6,
+   32,
+   "Gingerbread House"
+  ],
+  "580": [
+   6,
+   33,
+   "Ali Baba and the Forty Thieves"
+  ],
+  "581": [
+   6,
+   34,
+   "Snare Line"
+  ],
+  "582": [
+   6,
+   35,
+   "The Goblin Market"
+  ],
+  "583": [
+   6,
+   36,
+   "The Robbers' Den"
+  ],
+  "584": [
+   6,
+   37,
+   "Lady-in-Waiting"
+  ],
+  "585": [
+   6,
+   38,
+   "Spindle Page"
+  ],
+  "586": [
+   6,
+   39,
+   "Midnight Chimer"
+  ],
+  "587": [
+   6,
+   40,
+   "Briar Squire"
+  ],
+  "588": [
+   6,
+   41,
+   "Red-Eyed Royal"
+  ],
+  "589": [
+   6,
+   42,
+   "Fowl Stranger"
+  ],
+  "590": [
+   6,
+   43,
+   "Golden Goose"
+  ],
+  "591": [
+   6,
+   44,
+   "Cleric of the Last Page"
+  ],
+  "592": [
+   6,
+   45,
+   "Thornwall Paladin"
+  ],
+  "593": [
+   6,
+   46,
+   "Coach-Mouse Footmen"
+  ],
+  "594": [
+   6,
+   47,
+   "Mirror-Shard Critic"
+  ],
+  "595": [
+   6,
+   48,
+   "Hundred-Year Hedge Warden"
+  ],
+  "596": [
+   6,
+   49,
+   "Gift-Giving Fairy"
+  ],
+  "597": [
+   6,
+   50,
+   "Snow-Kissed Courtier"
+  ],
+  "598": [
+   6,
+   51,
+   "Thrushbearded King"
+  ],
+  "599": [
+   6,
+   52,
+   "Charming Prince"
+  ],
+  "600": [
+   6,
+   53,
+   "Mother Holle"
+  ],
+  "601": [
+   6,
+   54,
+   "Briar Rose, the Sleeping Beauty"
+  ],
+  "602": [
+   6,
+   55,
+   "Hush, Little Story"
+  ],
+  "603": [
+   6,
+   56,
+   "And They Lived"
+  ],
+  "604": [
+   6,
+   57,
+   "Prick of the Spindle"
+  ],
+  "605": [
+   6,
+   58,
+   "Faerie's Favor"
+  ],
+  "606": [
+   6,
+   59,
+   "Weighed and Found Wanting"
+  ],
+  "607": [
+   6,
+   60,
+   "The Rule of Three"
+  ],
+  "608": [
+   6,
+   61,
+   "Never Stray From the Path"
+  ],
+  "609": [
+   6,
+   62,
+   "Scalding Steel Slippers"
+  ],
+  "610": [
+   6,
+   63,
+   "Lonely Turret Tower"
+  ],
+  "611": [
+   6,
+   64,
+   "The Forbidden Door"
+  ],
+  "612": [
+   6,
+   65,
+   "A Hundred Years' Sleep"
+  ],
+  "613": [
+   6,
+   66,
+   "The Star Money"
+  ],
+  "614": [
+   6,
+   67,
+   "Stroke of Midnight"
+  ],
+  "615": [
+   6,
+   68,
+   "The Briar Castle"
+  ],
+  "616": [
+   7,
+   0,
+   "The Assize Court"
+  ],
+  "617": [
+   7,
+   1,
+   "Trebuchet Crew"
+  ],
+  "618": [
+   7,
+   2,
+   "Royal Assayer"
+  ],
+  "619": [
+   7,
+   3,
+   "Oathbound Knight"
+  ],
+  "620": [
+   7,
+   4,
+   "Sumptuary Law"
+  ],
+  "621": [
+   7,
+   5,
+   "Royal Preserve Mandate"
+  ],
+  "622": [
+   7,
+   6,
+   "Feudal Levy"
+  ],
+  "623": [
+   7,
+   7,
+   "Oath Ring"
+  ],
+  "624": [
+   7,
+   8,
+   "Catapult"
+  ],
+  "625": [
+   7,
+   9,
+   "Drawbridge Gatehouse"
+  ],
+  "626": [
+   7,
+   10,
+   "Writ of Summons"
+  ],
+  "627": [
+   7,
+   11,
+   "Peasant Revolt"
+  ],
+  "628": [
+   7,
+   12,
+   "Trial by Ordeal"
+  ],
+  "629": [
+   7,
+   13,
+   "Outlaw's Exile"
+  ],
+  "630": [
+   7,
+   14,
+   "Divine Right"
+  ],
+  "631": [
+   7,
+   15,
+   "Market Day"
+  ],
+  "632": [
+   7,
+   16,
+   "The Pardoner's Tale"
   ]
  },
  "back": "assets/tts/back-0dd240b6.jpg"

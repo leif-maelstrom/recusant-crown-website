@@ -11,7 +11,7 @@ window.RC_TTS = {
   "assets/tts/fablemire-r2/sheet-3-ff582c7e.jpg",
   "assets/tts/fablemire-r2/sheet-4-35a6b28c.jpg",
   "assets/tts/fablemire-r2/sheet-5-f4216073.jpg",
-  "assets/tts/fablemire-r2/sheet-6-8e0999f0.jpg"
+  "assets/tts/fablemire-r2/sheet-6-5b4aecbc.jpg"
  ],
  "cards": {
   "1": [

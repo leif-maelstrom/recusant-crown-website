@@ -402,7 +402,7 @@ window.RC_ART_V = {
   "0555-flattering-fox": "bbfc3997",
   "0556-black-cat-crossing": "55a3ddd3",
   "0557-cinder-stepsister": "0abf256e",
-  "0558-sherwood-bowman": "c54dc992",
+  "0558-sherwood-bowman": "121a1c24",
   "0559-night-shift-turnkey": "bdd86620",
   "0567-robber-bridegroom": "6023f424"
 };

@@ -417,6 +417,7 @@ window.RC_ART_V = {
   "0560-impersonator-changeling": "5e35df81",
   "0561-tattling-raven": "19a224c6",
   "0563-gingerbread-witch": "d7f4eb80",
+  "0564-rumpelstiltskin": "ea8900a0",
   "0565-under-bridge-troll": "d11009c2",
   "0567-robber-bridegroom": "6023f424",
   "0570-true-loves-kiss": "b27d3129",

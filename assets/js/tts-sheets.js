@@ -144,7 +144,7 @@ window.RC_TTS = {
   "26": [
    0,
    25,
-   "Sensory Overload"
+   "Crescendo"
   ],
   "27": [
    0,
@@ -1279,7 +1279,7 @@ window.RC_TTS = {
   "306": [
    3,
    45,
-   "Sunstruck Altar"
+   "Cathedral Cannon"
   ],
   "307": [
    3,
@@ -1914,7 +1914,7 @@ window.RC_TTS = {
   "512": [
    5,
    34,
-   "Madame Von Brant, Keeper of Rhymes"
+   "Madame Brant, Rhyme Keeper"
   ],
   "513": [
    5,
@@ -2034,7 +2034,7 @@ window.RC_TTS = {
   "536": [
    5,
    58,
-   "Knight of the Long Quest"
+   "Knight Very Errant"
   ],
   "537": [
    5,
@@ -2139,7 +2139,7 @@ window.RC_TTS = {
   "557": [
    6,
    10,
-   "Cinder Stepsister"
+   "Cinder Servant"
   ],
   "558": [
    6,
@@ -2154,7 +2154,7 @@ window.RC_TTS = {
   "560": [
    6,
    13,
-   "Impersonator Changeling"
+   "Roguish Prince"
   ],
   "561": [
    6,
@@ -2209,7 +2209,7 @@ window.RC_TTS = {
   "571": [
    6,
    24,
-   "Grave Robbing"
+   "Treacherous Rumor"
   ],
   "572": [
    6,
@@ -2239,7 +2239,7 @@ window.RC_TTS = {
   "577": [
    6,
    30,
-   "Lockpick Set"
+   "Stolen Locket"
   ],
   "578": [
    6,

@@ -702,11 +702,14 @@
       var ctx = canvas.getContext('2d');
 
       var style = frameStyle(card);
+      // textRoom (optional, px): a card with long text takes this much height
+      // from the bottom of the art window and gives it to the text box.
+      var up = Math.max(0, Math.min(160, +card.textRoom || 0)), artH = 409 - up;
       cover(ctx, bg, 0, 0, W, H);
-      panel(ctx, 44, 528, 667, 70);     // type line
-      panel(ctx, 44, 596, 667, 404);    // text box
+      panel(ctx, 44, 528 - up, 667, 70);     // type line
+      panel(ctx, 44, 596 - up, 667, 404 + up);    // text box
       ctx.save();
-      artPathShape(ctx, 46, 118, 663, 409, style);
+      artPathShape(ctx, 46, 118, 663, artH, style);
       ctx.clip();
       // Legendary: the art stops exactly at the banner's edge, curls
       // included, so it never shows through the banner.
@@ -716,14 +719,14 @@
         bannerPath(ctx, style, true);
         ctx.clip('evenodd');
       }
-      if (art) cover(ctx, art, 46, 118, 663, 409);
-      else noArt(ctx, 46, 118, 663, 409);
+      if (art) cover(ctx, art, 46, 118, 663, artH);
+      else noArt(ctx, 46, 118, 663, artH);
       ctx.restore();
       // Outline the art window, but not the part tucked behind the banner.
       ctx.save();
       ctx.beginPath(); ctx.rect(0, 118, W, H); ctx.clip();
       ctx.lineWidth = 4; ctx.strokeStyle = '#000';
-      artPathShape(ctx, 46, 118, 663, 409, style);
+      artPathShape(ctx, 46, 118, 663, artH, style);
       ctx.stroke();
       ctx.restore();
       // Name banner over the art's top edge, running behind the cost symbol.
@@ -735,10 +738,10 @@
       // The Rival banner's hole sits at its right end, so its name stops short.
       if (style === 'rival') line(ctx, card.name, HEAD, 44, 400, 98, 540, 'center');
       else line(ctx, card.name, HEAD, 44, 413, 98, 572, 'center');
-      line(ctx, card.type || '', HEAD, 38, 56, 577, 586, 'left');
-      if (style === 'legendary') markerSymbol(ctx, style, 680, 563);
-      else rarity(ctx, card.rarity, 680, 563);
-      rulesText(ctx, card.text, 56, 602, 644, 331, glyphs);
+      line(ctx, card.type || '', HEAD, 38, 56, 577 - up, 586, 'left');
+      if (style === 'legendary') markerSymbol(ctx, style, 680, 563 - up);
+      else rarity(ctx, card.rarity, 680, 563 - up);
+      rulesText(ctx, card.text, 56, 602 - up, 644, 331 + up, glyphs);
 
       // Footer, just above the text box's bottom edge: set and number between
       // the bloom and power icons, the artist between power and bounty.

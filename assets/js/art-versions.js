@@ -431,7 +431,7 @@ window.RC_ART_V = {
   "0568-koschei-the-deathless": "28972ba1",
   "0569-blotted-page": "64ea66d0",
   "0570-true-loves-kiss": "b27d3129",
-  "0571-treacherous-rumor": "b963ec2f",
+  "0571-treacherous-rumor": "134cc681",
   "0572-poisoned-apple": "3694fcf5",
   "0574-plot-twist": "12488d14",
   "0576-devils-deal": "3ceac36d",

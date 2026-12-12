@@ -437,6 +437,7 @@ window.RC_ART_V = {
   "0588-red-eyed-royal": "d2a851b0",
   "0589-fowl-stranger": "1420b7ff",
   "0590-golden-goose": "e714910a",
+  "0592-thornwall-paladin": "cf0405af",
   "0593-coach-mouse-footmen": "8a174bda",
   "0596-gift-giving-fairy": "9fb39668",
   "0598-thrushbearded-king": "d156e877",

@@ -14,16 +14,17 @@
 //     reserve a face-down creature, Meditate, Recover) and one Fight (a push,
 //     or Rest: Recover, Meditate or Clear Mind instead), in either order;
 //     both are required, so End turn asks before skipping one
-//   - no pushes until all three lanes have had creatures on both sides (A50);
-//     the seat going second starts with 1 Clarity (A49)
+//   - pushes are legal from turn 1 (no opening lock; Magi, Dec 15); a lane
+//     is locked while either side has no creatures there; the seat going
+//     second starts with 1 Clarity (A49)
 //   - Maneuver moves one creature you own to the back of another lane, or
 //     brings in the face-down Reserve creature, cast to any spot
 //   - pushes resolve hit by hit: each creature hits the opposing Leader
 //     (Heroic first), excess is lost unless Overload, marks last until end of
 //     turn, Flying can go any time, one anchor per side per push
 //   - Fortifications (A51): Walls enter at the Front, damage becomes -1
-//     counters (worn to 0 they shatter and pay Bounty), no unlocking or
-//     holding a lane open; only creature Fortifications add power and hit
+//     counters (worn to 0 they shatter and pay Bounty), they don't hold a
+//     lane open; only creature Fortifications add power and hit
 //   - Tales count chapters and loop; Quests remember their creature and
 //     fade if it leaves (the Bible's current lean on an open question)
 //
@@ -171,16 +172,10 @@
   }
 
   function snap() { undo.push(JSON.stringify({ G: G, push: push })); if (undo.length > 40) undo.shift(); }
-  function commit() { checkUnlock(); store(GAME_KEY, G); render(); }
-  // A50: no pushes until all three lanes have had creatures on both sides.
-  // The player who completes the third lane may push that same turn.
-  function checkUnlock() {
-    if (!G || G.unlocked) return;
-    if ([0, 1, 2].every(function (l) { return laneIds(0, l).filter(holds).length && laneIds(1, l).filter(holds).length; })) {
-      G.unlocked = true;
-      toast('All three lanes have creatures on both sides: pushes are unlocked.');
-    }
-  }
+  function commit() { store(GAME_KEY, G); render(); }
+  // No opening lock (Magi, Dec 15): a lane can be pushed whenever both sides
+  // hold creatures there.
+  function laneOpen(l) { return !!(laneIds(0, l).filter(holds).length && laneIds(1, l).filter(holds).length); }
   function act(fn) { snap(); fn(); commit(); }
 
   function info(id) { var c = G.cards[id]; return c.fig ? null : byNum[c.num]; }
@@ -197,7 +192,7 @@
   // always enter a lane at the Front, in front of any older Wall. Until the
   // type lines say which, Ivory Keep is the only Wall. Fortifications take
   // all damage as -1 counters, add no power, never hit unless a Strike says
-  // so, don't count for unlocking or holding a lane open, and only a
+  // so, don't count for holding a lane open, and only a
   // creature Fortification (one with a Kind, A47) can move.
   var WALLS = { 'Ivory Keep': 1 };
   function isFort(id) { var card = info(id); return !!card && /Fortification/.test(card.type || ''); }
@@ -478,7 +473,7 @@
       var ln = seat.lanes[l];
       return '<div class="gf-lane" data-zone="lane" data-seat="' + s + '" data-lane="' + l + '">' +
         '<h4>Lane ' + (l + 1) + ' <span class="gf-total" title="Power from ready creatures">' + laneTotal(s, l) + ' power</span>' +
-        (s === G.active && !push ? (G.unlocked ? ' <button type="button" class="gf-mini gf-pushbtn" data-push="' + l + '">Push</button>' : ' <span class="gf-dim" title="No pushes until all three lanes have creatures on both sides">locked</span>') : '') + '</h4>' +
+        (s === G.active && !push ? (laneOpen(l) ? ' <button type="button" class="gf-mini gf-pushbtn" data-push="' + l + '">Push</button>' : ' <span class="gf-dim" title="Locked: one side of this lane has no creatures">locked</span>') : '') + '</h4>' +
         '<div class="gf-lane-cards">' + ln.cards.map(function (id) { return cardHtml(id); }).join('') + '</div>' +
         (ln.bg.length ? '<div class="gf-bg">' + ln.bg.map(function (id) { return cardHtml(id); }).join('') + '</div>' : '') +
         '<div class="gf-anchors">' + ln.anchors.map(function (id) { return '<button type="button" class="gf-card gf-anchor" data-id="' + id + '" title="Dream Anchor"><div class="gf-back"></div></button>'; }).join('') +
@@ -506,7 +501,6 @@
       '<label class="gf-check" title="Colored costs: pay 1 of the faction, then Essence before more of the faction"><input type="checkbox" data-bar="essfirst"' + (G.essenceFirst ? ' checked' : '') + '> Pay with Essence first</label>' +
       '<span class="gf-acts' + ((G.acted || 0) > 1 || (G.fought || 0) > 1 ? ' gf-bad' : '') + '" title="Each turn you must Act once and must Fight or Rest once (Rest: Recover, Meditate or Clear Mind), in either order. Flourishes, Rush and card instructions are free.">' + esc(G.seats[G.active].name) + ': Act ' + (G.acted ? (G.acted > 1 ? 'used ' + G.acted + 'x' : 'used') : 'free') +
         ' &middot; Fight ' + (G.fought ? (G.fightAs === 'rest' ? 'rested' : 'pushed') + (G.fought > 1 ? ' ' + G.fought + 'x' : '') : 'free') + '</span>' +
-      (G.unlocked ? '' : '<span class="gf-acts" title="A50: pushes unlock once all three lanes have creatures on both sides">Lanes locked</span>') +
       '<button type="button" class="btn" data-rbq="">Rulebook</button>' +
       '<button type="button" class="btn" data-bar="quit">New game</button>' +
       (picking ? '<div class="gf-pickbar"><b>' + esc(nameOf(picking.id)) + ':</b> ' + esc(picking.prompt) + ' <span class="gf-dim">' + esc(picking.ids.map(nameOf).join(', ') || 'nothing picked yet') + '</span> ' +
@@ -940,7 +934,6 @@
     return steps;
   }
   function startPush(a, l) {
-    if (!G.unlocked) { toast('No pushes yet: all three lanes need creatures on both sides first.'); return; }
     if (!laneIds(1 - a, l).filter(holds).length) { toast("Can't push a lane with no opposing creatures (Fortifications don't hold a lane open)."); return; }
     var extra = !!G.fought;
     act(function () {

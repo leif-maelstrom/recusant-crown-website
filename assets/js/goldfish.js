@@ -215,6 +215,11 @@
   }
   function power(id) { return basePower(id) + (G.cards[id].pc || 0); }
   function isCreature(id) { var c = G.cards[id]; return !!c.fig || (info(id) || {}).kind === 'Entity'; }
+  // Steadfast (Rules Bible XI): the creature can't shatter; damage still
+  // marks it. Printed as a keyword, or granted by a card (c.sf: 'eot' lasts
+  // until end of turn, 'on' until you remove it).
+  function printedSteadfast(id) { var card = info(id); return !!card && /(^|[.\n]\s*)Steadfast\b/.test(card.text || ''); }
+  function steadfast(id) { return isCreature(id) && (!!G.cards[id].sf || printedSteadfast(id)); }
   // A51 (Magi, Dec 3): every Fortification is a Wall or an Emplacement. Walls
   // always enter a lane at the Front, in front of any older Wall. Until the
   // type lines say which, Ivory Keep is the only Wall. Fortifications take
@@ -268,7 +273,7 @@
     if (!(from && from.z === 'lane' && dest.z === 'lane')) c.shat = false;
     if (!laneToLane) { c.pc = 0; c.doom = 0; c.gen = 0; c.pitch = false; c.ch = 0; c.track = null; c.tg = null; c.amb = false; c.dmg = 0; }
     if (!BATTLEFIELD[dest.z]) questsLose(id);
-    if (!BATTLEFIELD[dest.z]) { c.ex = false; c.down = false; }
+    if (!BATTLEFIELD[dest.z]) { c.ex = false; c.down = false; c.sf = null; }
     if (c.fig && !BATTLEFIELD[dest.z]) { delete G.cards[id]; toast(c.fig.name + ' (figment) leaves the game.'); return; }
     var list = listFor(s, dest.z, dest.l);
     if (dest.z === 'bg') {   // one Battleground per side of a lane: the old one fades
@@ -472,6 +477,7 @@
     var chips = '';
     if (isCreature(id) && (c.pc || c.fig) && !opts.noStats) chips += '<span class="gf-pow' + (c.pc > 0 ? ' up' : c.pc < 0 ? ' down' : '') + '">' + power(id) + '</span>';
     if (c.shat) chips += '<span class="gf-chip gf-shat">Shattered</span>';
+    else if (c.sf && !c.down) chips += '<span class="gf-chip gf-sf">Steadfast</span>';
     if (c.doom) chips += '<span class="gf-chip gf-doom">Doom ' + c.doom + '</span>';
     if (c.gen) chips += '<span class="gf-chip">&#9679; ' + c.gen + '</span>';
     if (c.pitch) chips += '<span class="gf-chip gf-pitch">Pitch</span>';
@@ -605,6 +611,8 @@
     if (onField) {
       var g = btn(c.ex ? 'Ready' : 'Exhaust', 'ex');
       if (isCreature(id) && !c.shat) g += btn('Shatter', 'shatter');
+      if (c.shat) g += btn('Remove Shattered', 'unshat');
+      if (isCreature(id) && !printedSteadfast(id)) g += c.sf ? btn('Remove Steadfast', 'sf', ' data-z=""') : btn('Steadfast until end of turn', 'sf', ' data-z="eot"') + btn('Steadfast (lasting)', 'sf', ' data-z="on"');
       if (isCreature(id)) g += btn('+1 power', 'pc', ' data-d="1"') + btn('&minus;1 power', 'pc', ' data-d="-1"') + btn('Doom +', 'doom', ' data-d="1"') + btn('Doom &minus;', 'doom', ' data-d="-1"') + btn(c.pitch ? 'Remove Pitch' : 'Pitch token', 'pitch');
       g += btn('Counter +', 'gen', ' data-d="1"') + btn('Counter &minus;', 'gen', ' data-d="-1"');
       if (card && card.bloom) g += btn('Bloom again (+' + card.bloom + ' ' + RES_OF[card.faction] + ')', 'bloom');
@@ -699,6 +707,11 @@
       return;
     }
     if (a === 'shatter') { shatterSheet(id); return; }
+    if (a === 'unshat') { unshatterSheet(id); return; }
+    if (a === 'sf') {
+      act(function () { c.sf = b.dataset.z || null; toast(nameOf(id) + (c.sf ? ' gains Steadfast' + (c.sf === 'eot' ? ' until end of turn.' : '.') : ' loses its granted Steadfast.')); });
+      closeSheet(); return;
+    }
     if (a === 'fx') { runFx(id, +b.dataset.i); return; }
     act(function () {
       var w = locate(id);
@@ -963,7 +976,7 @@
           move(id, { z: doomed ? 'obl' : 'fade' });
         });
         if (gone.length) toast('End of turn: ' + gone.join(', ') + ' fade.');
-        Object.keys(G.cards).forEach(function (id) { G.cards[id].dmg = 0; });   // damage marks last until end of turn
+        Object.keys(G.cards).forEach(function (id) { G.cards[id].dmg = 0; if (G.cards[id].sf === 'eot') G.cards[id].sf = null; });   // damage marks and "until end of turn" Steadfast last until end of turn
         G.broke.forEach(function (b, l) {   // A54: relock where an Anchor broke this turn
           if (b) { G.lanes[l].open = false; G.lanes[l].wait = true; toast('End of turn: lane ' + (l + 1) + ' locks (an Anchor broke there). It opens when a new creature enters.'); }
         });
@@ -1056,11 +1069,20 @@
   }
   function shatterInPush(id, by, log) {
     var c = G.cards[id], b = bountyOf(id);
-    c.shat = true; c.ex = true;
+    c.shat = true; c.ex = true; c.paid = null;
     (push.shattered = push.shattered || []).push(id);
-    if (b.majesty) { G.seats[c.owner].majesty += 1; log.push(nameOf(id) + ' shatters; its Majesty goes to ' + G.seats[c.owner].name + '.'); }
-    else if (+b.amount > 0) { G.seats[by].res[b.res] += +b.amount; log.push(nameOf(id) + ' shatters; ' + G.seats[by].name + ' collects ' + b.amount + ' ' + b.res + '.'); }
+    if (b.majesty) { G.seats[c.owner].majesty += 1; c.paid = { s: c.owner, r: 'Majesty', n: 1 }; log.push(nameOf(id) + ' shatters; its Majesty goes to ' + G.seats[c.owner].name + '.'); }
+    else if (+b.amount > 0) { G.seats[by].res[b.res] += +b.amount; c.paid = { s: by, r: b.res, n: +b.amount }; log.push(nameOf(id) + ' shatters; ' + G.seats[by].name + ' collects ' + b.amount + ' ' + b.res + '.'); }
     else log.push(nameOf(id) + ' shatters.');
+  }
+  // A Steadfast creature that would shatter in a push doesn't: the damage
+  // stays marked and the hit stops on it (Overload only carries on past a
+  // creature that is destroyed). Its own and other "would shatter" text is
+  // flagged so nothing is missed.
+  function steadfastHolds(id, log) {
+    log.push(nameOf(id) + ' is Steadfast: it does not shatter (' + (G.cards[id].dmg || 0) + ' damage stays marked).');
+    var notes = shatterNotes(id).filter(function (oid) { return /would shatter/i.test(((info(oid) || {}).text || '').replace(/\([^)]*\)/g, '')); }).map(nameOf);
+    if (notes.length) log.push('Check "would shatter" text on: ' + notes.join(', ') + '.');
   }
   function breakAnchor(s, log) {
     var other = 1 - s;
@@ -1083,6 +1105,7 @@
       if (isFort(t)) {   // A51: all damage becomes -1 counters, which stay
         c.pc = (c.pc || 0) - left;
         if (power(t) <= 0) {   // F1 default: worn to 0 by a push, it shatters and pays Bounty
+          if (steadfast(t)) { steadfastHolds(t, log); break; }
           shatterInPush(t, st.s, log);
           left -= need;
           if (!overload) { if (left > 0) log.push(left + ' excess is lost.'); break; }
@@ -1092,6 +1115,7 @@
         break;
       }
       c.dmg = (c.dmg || 0) + left;
+      if (c.dmg >= power(t) && steadfast(t)) { steadfastHolds(t, log); break; }
       if (c.dmg >= power(t)) {
         shatterInPush(t, st.s, log);
         left -= need;
@@ -1257,6 +1281,10 @@
     var b = bountyOf(id), seat = G.view, c = G.cards[id];
     var notes = shatterNotes(id);
     var h = '<div class="gf-sheet-body gf-wide"><h3>Shatter ' + esc(nameOf(id)) + '</h3>';
+    if (steadfast(id)) {
+      h += '<div class="gf-group gf-warn"><p class="gf-full"><b>' + esc(nameOf(id)) + ' is Steadfast' + (printedSteadfast(id) ? '' : ' (granted' + (c.sf === 'eot' ? ' until end of turn' : '') + ')') + ': it can\'t shatter.</b> Damage still marks it. Shatter it only if a card overrides that (it lost its abilities, or a card obliterates or removes it instead).</p>' +
+        '<div>' + btn('Keep it: no shatter', 'keep') + '</div></div>';
+    }
     if (b.majesty) h += '<p>Its Bounty is {Majesty}: 1 Majesty to its owner, ' + esc(G.seats[c.owner].name) + '.</p>';
     else h += '<p>Bounty ' + esc(b.amount == null ? 0 : b.amount) + '. Collected by <select id="gfBountySeat"><option value="0">' + esc(G.seats[0].name) + '</option><option value="1">' + esc(G.seats[1].name) + '</option></select></p>';
     h += '<div class="gf-group"><div>';
@@ -1279,13 +1307,45 @@
         e.stopPropagation();
         var r = bt.dataset.r, who = sel ? +sel.value : c.owner;
         act(function () {
-          c.shat = true; c.ex = true;
-          var msg = nameOf(id) + ' shatters';
-          if (r === 'Majesty') { G.seats[c.owner].majesty += 1; msg += '; ' + G.seats[c.owner].name + ' gains 1 Majesty.'; }
-          else if (r && +b.amount > 0) { G.seats[who].res[r] += +b.amount; msg += '; ' + G.seats[who].name + ' collects ' + b.amount + ' ' + r + '.'; }
+          c.shat = true; c.ex = true; c.paid = null;
+          var msg = nameOf(id) + ' shatters' + (steadfast(id) ? ' (Steadfast overridden)' : '');
+          if (r === 'Majesty') { G.seats[c.owner].majesty += 1; c.paid = { s: c.owner, r: 'Majesty', n: 1 }; msg += '; ' + G.seats[c.owner].name + ' gains 1 Majesty.'; }
+          else if (r && +b.amount > 0) { G.seats[who].res[r] += +b.amount; c.paid = { s: who, r: r, n: +b.amount }; msg += '; ' + G.seats[who].name + ' collects ' + b.amount + ' ' + r + '.'; }
           else msg += '; no Bounty.';
           if (power(id) <= 0) msg += ' (At 0 power it would fade instead, with no Bounty.)';
           toast(msg);
+        });
+        closeSheet();
+      });
+    });
+    var kb = $('gfSheetBox').querySelector('[data-act="keep"]');
+    if (kb) kb.addEventListener('click', function (e) { e.stopPropagation(); toast(nameOf(id) + ' is Steadfast and stays.'); closeSheet(); });
+  }
+  // Remove Shattered: the creature stays on the battlefield (a card saved
+  // it, or the shatter was a slip). It stays exhausted unless you ready it.
+  // The Bounty paid for it can be handed back.
+  function unshatterSheet(id) {
+    var c = G.cards[id], p = c.paid;
+    var h = '<div class="gf-sheet-body"><h3>Remove Shattered from ' + esc(nameOf(id)) + '</h3>' +
+      '<p>It stays where it is and won\'t fade at the end of the turn. Damage marks stay until end of turn.</p><div class="gf-group"><div>';
+    if (p) h += btn('Remove, and ' + esc(G.seats[p.s].name) + ' gives back ' + p.n + ' ' + esc(p.r), 'us', ' data-back="1"');
+    h += btn(p ? 'Remove, keep the Bounty paid' : 'Remove Shattered', 'us', ' data-back=""');
+    h += btn('Remove, and ready it too', 'us', ' data-back="' + (p ? '1' : '') + '" data-ready="1"') + '</div></div></div>';
+    openSheet(h);
+    $('gfSheetBox').querySelectorAll('[data-act="us"]').forEach(function (bt) {
+      bt.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var back = !!bt.dataset.back, ready = !!bt.dataset.ready;
+        act(function () {
+          var msg = nameOf(id) + ' is no longer shattered';
+          if (back && p) {
+            if (p.r === 'Majesty') G.seats[p.s].majesty -= p.n; else G.seats[p.s].res[p.r] -= p.n;
+            msg += '; ' + G.seats[p.s].name + ' gives back ' + p.n + ' ' + p.r;
+          }
+          c.shat = false; c.paid = null;
+          if (ready) c.ex = false;
+          if (push && push.shattered) push.shattered = push.shattered.filter(function (x) { return x !== id; });
+          toast(msg + '.');
         });
         closeSheet();
       });

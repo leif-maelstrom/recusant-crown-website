@@ -10,13 +10,15 @@
 //   - Recover readies everything a seat controls (VIII)
 //   - casting pays the cost by the Clarity rules (IV) and a cast creature
 //     Blooms, so it nets its Bloom minus its cost
-//   - turns are Act + Fight (A48): one Act (cast, Maneuver, set a trap,
-//     reserve a face-down creature, Meditate, Recover) and one Fight (a push,
-//     or Rest: Recover, Meditate or Clear Mind instead), in either order;
-//     both are required, so End turn asks before skipping one
-//   - pushes are legal from turn 1 (no opening lock; Magi, Dec 15); a lane
-//     is locked while either side has no creatures there; the seat going
-//     second starts with 1 Clarity (A49)
+//   - turns are 2 different actions (A53, Dec 17): Cast (spell, Echo,
+//     Technic), Summon (creature, Equipment, Fortification, Battleground),
+//     Fight (a push) and Rest (Recover, Meditate, Clear Mind, reserve or
+//     Deploy a face-down creature, Maneuver; Rest spells too); Flourishes
+//     are free; Dream Time in play makes it 3; End turn asks before skipping
+//   - lane locks (A54, Dec 17): lanes start locked, open once both sides
+//     have a creature, relock at the end of a turn an Anchor broke there and
+//     stay locked until a new creature enters; a card can Lock a lane until a
+//     stated time; the seat going second starts with 1 Clarity (A49)
 //   - Maneuver moves one creature you own to the back of another lane, or
 //     brings in the face-down Reserve creature, cast to any spot
 //   - pushes resolve hit by hit: each creature hits the opposing Leader
@@ -172,10 +174,35 @@
   }
 
   function snap() { undo.push(JSON.stringify({ G: G, push: push })); if (undo.length > 40) undo.shift(); }
-  function commit() { store(GAME_KEY, G); render(); }
-  // No opening lock (Magi, Dec 15): a lane can be pushed whenever both sides
-  // hold creatures there.
-  function laneOpen(l) { return !!(laneIds(0, l).filter(holds).length && laneIds(1, l).filter(holds).length); }
+  function commit() { lanesInit(); lanesUpdate(); store(GAME_KEY, G); render(); }
+  // Lane locks (A54, Magi, Dec 17). G.lanes[l]: open (can be pushed), wait
+  // (relocked after an Anchor broke: stays locked until a new creature
+  // enters), lock (a card's Lock: { until: turn number, at: 'start'|'end' }).
+  // An open lane stays open even with an empty side, until an Anchor breaks.
+  function bothHold(l) { return !!(laneIds(0, l).filter(holds).length && laneIds(1, l).filter(holds).length); }
+  function lanesInit() {
+    if (!G.lanes) G.lanes = [0, 1, 2].map(function (l) { return { open: bothHold(l), wait: false, lock: null }; });
+    if (!G.broke) G.broke = [false, false, false];
+    if (!G.acts) G.acts = { cast: 0, summon: 0, fight: 0, rest: 0 };
+  }
+  function lanesUpdate() {
+    G.lanes.forEach(function (st, l) { if (!st.open && !st.wait && !st.lock && bothHold(l)) st.open = true; });
+  }
+  function laneOpen(l) { var st = G.lanes[l]; return !st.lock && st.open; }
+  function laneWhy(l) {
+    var st = G.lanes[l];
+    if (st.lock) return 'Locked by a card until the ' + st.lock.at + ' of turn ' + st.lock.until + ' (creatures entering don\'t unlock it)';
+    if (st.wait) return 'Locked: an Anchor broke here. It opens when a new creature enters and both sides have one';
+    return 'Locked: it opens once both sides have a creature';
+  }
+  function expireLocks(at, turn) {
+    G.lanes.forEach(function (st, l) {
+      if (st.lock && st.lock.at === at && st.lock.until === turn) {
+        st.lock = null; st.wait = false; st.open = bothHold(l);
+        toast('Lane ' + (l + 1) + "'s Lock ends: it is " + (st.open ? 'open' : 'locked until both sides have a creature') + '.');
+      }
+    });
+  }
   function act(fn) { snap(); fn(); commit(); }
 
   function info(id) { var c = G.cards[id]; return c.fig ? null : byNum[c.num]; }
@@ -235,6 +262,9 @@
     if (from) from.list.splice(from.list.indexOf(id), 1);
     var s = BATTLEFIELD[dest.z] || dest.z === 'anchor' ? (dest.s == null ? c.owner : dest.s) : c.owner;
     var laneToLane = from && from.z === 'lane' && dest.z === 'lane';
+    if (dest.z === 'lane' && G.lanes && isCreature(id) && !(laneToLane && from.l === dest.l)) {
+      var lst = G.lanes[dest.l]; if (!lst.lock) lst.wait = false;   // a new creature entered (A54)
+    }
     if (!(from && from.z === 'lane' && dest.z === 'lane')) c.shat = false;
     if (!laneToLane) { c.pc = 0; c.doom = 0; c.gen = 0; c.pitch = false; c.ch = 0; c.track = null; c.tg = null; c.amb = false; c.dmg = 0; }
     if (!BATTLEFIELD[dest.z]) questsLose(id);
@@ -304,11 +334,28 @@
     ['Essence'].concat(RES).forEach(function (k) { var t = Math.min(left, pool[k]); pool[k] -= t; left -= t; });
     return left === 0;
   }
-  // A48: each turn you may Act once and Fight once, in either order. Fight is
-  // a push, or Rest (Recover, Meditate or Clear Mind) instead. Card-granted pushes (Rush)
-  // and anything a card tells you to do are free (A45).
-  function useAction(s) { if (G.active === s) G.acted = (G.acted || 0) + 1; }
-  function useFight(s, how) { if (G.active === s) { G.fought = (G.fought || 0) + 1; G.fightAs = how; } }
+  // A53 (Dec 17): each turn take 2 different actions: Cast, Summon, Fight,
+  // Rest. Flourishes, card-granted pushes (Rush) and anything a card tells
+  // you to do are free (A45). A Chain is one Cast however long it runs.
+  var ACTS = ['cast', 'summon', 'fight', 'rest'], ACT_NAME = { cast: 'Cast', summon: 'Summon', fight: 'Fight', rest: 'Rest' };
+  function useAct(s, k) {
+    if (G.active !== s) return;
+    lanesInit();
+    G.acts[k] = (G.acts[k] || 0) + 1;
+    if (G.acts[k] > 1) toast(ACT_NAME[k] + ' is already used this turn, and your actions must differ' + (k === 'cast' ? ' (fine if this is part of a Chain)' : '') + '. Undo if that was a slip.');
+  }
+  // Dream Time (#407) in play: three different actions instead of two.
+  function actsNeeded() {
+    var dt = Object.keys(G.cards).some(function (id) { var c = G.cards[id], w = c.num === 407 && locate(id); return w && BATTLEFIELD[w.z]; });
+    return dt ? 3 : 2;
+  }
+  function actKind(card, wasAmb) {
+    if (wasAmb) return 'rest';                                    // Deploy is a Rest
+    if (isFlourish(card)) return null;
+    if (/\bRest\b/.test(card.type || '')) return 'rest';          // Rest spells
+    if (card.kind === 'Entity' || /Equipment|Fortification|Battleground/.test(card.type || '')) return 'summon';
+    return 'cast';
+  }
 
   function castCard(id, dest) {
     var c = G.cards[id], card = info(id);
@@ -327,7 +374,7 @@
       if (card.kind === 'Entity' && card.bloom) { pool[RES_OF[card.faction]] += card.bloom; bits.push('Bloomed +' + card.bloom + ' ' + RES_OF[card.faction]); }
       move(id, dest);
       if (wasAmb) c.down = false;
-      if (!isFlourish(card)) useAction(s);
+      var k = actKind(card, wasAmb); if (k) useAct(s, k);
       if (/\bTale\b/.test(card.type)) c.ch = 0;
       toast(card.name + ' is cast' + (bits.length ? ': ' + bits.join(', ') : '') + '.');
     });
@@ -473,7 +520,7 @@
       var ln = seat.lanes[l];
       return '<div class="gf-lane" data-zone="lane" data-seat="' + s + '" data-lane="' + l + '">' +
         '<h4>Lane ' + (l + 1) + ' <span class="gf-total" title="Power from ready creatures">' + laneTotal(s, l) + ' power</span>' +
-        (s === G.active && !push ? (laneOpen(l) ? ' <button type="button" class="gf-mini gf-pushbtn" data-push="' + l + '">Push</button>' : ' <span class="gf-dim" title="Locked: one side of this lane has no creatures">locked</span>') : '') + '</h4>' +
+        (s === G.active && !push ? (laneOpen(l) ? ' <button type="button" class="gf-mini gf-pushbtn" data-push="' + l + '">Push</button>' : ' <span class="gf-dim" title="' + esc(laneWhy(l)) + '">' + (G.lanes[l].lock ? 'Locked' : 'locked') + '</span>') + ' <button type="button" class="gf-mini" data-lock="' + l + '" title="Lock this lane (Lock, Rime Flash, Spare Key) or fix its state">Lock</button>' : '') + '</h4>' +
         '<div class="gf-lane-cards">' + ln.cards.map(function (id) { return cardHtml(id); }).join('') + '</div>' +
         (ln.bg.length ? '<div class="gf-bg">' + ln.bg.map(function (id) { return cardHtml(id); }).join('') + '</div>' : '') +
         '<div class="gf-anchors">' + ln.anchors.map(function (id) { return '<button type="button" class="gf-card gf-anchor" data-id="' + id + '" title="Dream Anchor"><div class="gf-back"></div></button>'; }).join('') +
@@ -485,8 +532,14 @@
     return '<div class="gf-seat ' + (near ? 'gf-near' : 'gf-far') + '">' + (near ? lanes + zones + status + hand : hand + status + zones + lanes) + '</div>';
   }
 
+  function actsHtml() {
+    var need = actsNeeded(), used = ACTS.filter(function (k) { return G.acts[k]; }), dup = ACTS.some(function (k) { return G.acts[k] > 1; });
+    return '<span class="gf-acts' + (dup || used.length > need ? ' gf-bad' : '') + '" title="Each turn you must take ' + need + ' different actions: Cast (spell, Echo, Technic), Summon (creature, Equipment, Fortification, Battleground), Fight (push) or Rest (Recover, Meditate, Clear Mind, reserve or Deploy a face-down creature, Maneuver).' + (need === 3 ? ' Dream Time: 3 actions, each costs 1 Essence.' : '') + ' Flourishes, Rush and card instructions are free.">' +
+      esc(G.seats[G.active].name) + ': ' + used.length + ' of ' + need + ' actions' + (used.length ? ' (' + used.map(function (k) { return ACT_NAME[k] + (G.acts[k] > 1 ? ' ' + G.acts[k] + 'x' : ''); }).join(', ') + ')' : '') + '</span>';
+  }
   function render() {
     if (!G) return;
+    lanesInit();
     shownNums = {}; questOf = {};
     G.seats.forEach(function (seat) {
       seat.spell.forEach(function (qid) { var q = G.cards[qid]; if (q.track && info(qid)) questOf[q.track] = roleOf(info(qid)); });
@@ -499,8 +552,7 @@
       '<button type="button" class="btn" data-bar="undo"' + (undo.length ? '' : ' disabled') + '>Undo</button>' +
       '<label class="gf-check"><input type="checkbox" data-bar="auto"' + (G.autoSpin ? ' checked' : '') + '> Spin at end of turn</label>' +
       '<label class="gf-check" title="Colored costs: pay 1 of the faction, then Essence before more of the faction"><input type="checkbox" data-bar="essfirst"' + (G.essenceFirst ? ' checked' : '') + '> Pay with Essence first</label>' +
-      '<span class="gf-acts' + ((G.acted || 0) > 1 || (G.fought || 0) > 1 ? ' gf-bad' : '') + '" title="Each turn you must Act once and must Fight or Rest once (Rest: Recover, Meditate or Clear Mind), in either order. Flourishes, Rush and card instructions are free.">' + esc(G.seats[G.active].name) + ': Act ' + (G.acted ? (G.acted > 1 ? 'used ' + G.acted + 'x' : 'used') : 'free') +
-        ' &middot; Fight ' + (G.fought ? (G.fightAs === 'rest' ? 'rested' : 'pushed') + (G.fought > 1 ? ' ' + G.fought + 'x' : '') : 'free') + '</span>' +
+      actsHtml() +
       '<button type="button" class="btn" data-rbq="">Rulebook</button>' +
       '<button type="button" class="btn" data-bar="quit">New game</button>' +
       (picking ? '<div class="gf-pickbar"><b>' + esc(nameOf(picking.id)) + ':</b> ' + esc(picking.prompt) + ' <span class="gf-dim">' + esc(picking.ids.map(nameOf).join(', ') || 'nothing picked yet') + '</span> ' +
@@ -584,14 +636,14 @@
       var plan = payPlan(c.owner, card, 0), cv = '';
       var how = typeof card.cost !== 'number' ? 'cost X (you choose)' : plan.ok ? 'pays ' + payText(plan) : "can't pay: " + plan.why;
       if (card.kind === 'Entity' && card.bloom) how += ', Blooms +' + card.bloom + ' ' + RES_OF[card.faction];
-      if (!isFlourish(card)) how += ', uses your Act'; else how += ', Flourish: free';
+      var ak = actKind(card, false); how += ak ? ', uses your ' + ACT_NAME[ak] : ', Flourish: free';
       [0, 1, 2].forEach(function (l) { cv += btn('Lane ' + (l + 1), 'cast', ' data-z="lane" data-s="' + mine + '" data-l="' + l + '"'); });
       [0, 1, 2].forEach(function (l) { cv += btn('Lane ' + (l + 1) + ' front', 'cast', ' data-z="lane" data-s="' + mine + '" data-l="' + l + '" data-top="1"'); });
       cv += btn('Spell zone', 'cast', ' data-z="spell" data-s="' + mine + '"') + btn('Reserve', 'cast', ' data-z="reserve" data-s="' + mine + '"');
       if (/Battleground/.test(card.type || '')) [0, 1, 2].forEach(function (l) { cv += btn('Battleground ' + (l + 1), 'cast', ' data-z="bg" data-s="' + mine + '" data-l="' + l + '"'); });
       if (/Rival/.test(card.type || '')) [0, 1, 2].forEach(function (l) { cv += btn('Their lane ' + (l + 1), 'cast', ' data-z="lane" data-s="' + other + '" data-l="' + l + '"'); });
       groups.push(['Cast (' + how + ')', cv]);
-      if (card.kind === 'Entity' && !/Fortification/.test(card.type || '')) groups.push(['Reserve ambush', '<p class="gf-dim gf-full">As your Act, set it face down in your Reserve (one at a time). Bring it in later with Maneuver: it is cast then, paying its cost and Blooming.</p>' + btn('Reserve face down', 'ambush')]);
+      if (card.kind === 'Entity' && !/Fortification/.test(card.type || '')) groups.push(['Reserve ambush', '<p class="gf-dim gf-full">As your Rest, set it face down in your Reserve (one at a time). Deploy it on a later turn from Maneuver (also a Rest): it is summoned then, paying its cost and Blooming.</p>' + btn('Reserve face down', 'ambush')]);
     }
     var mv = '';
     [0, 1, 2].forEach(function (l) { mv += btn('Lane ' + (l + 1), 'to', ' data-z="lane" data-s="' + mine + '" data-l="' + l + '"'); });
@@ -640,8 +692,8 @@
       act(function () {
         move(id, { z: 'reserve', s: c.owner });
         c.down = true; c.amb = true;
-        useAction(c.owner);
-        toast(G.seats[c.owner].name + ' reserves a creature face down.');
+        useAct(c.owner, 'rest');
+        toast(G.seats[c.owner].name + ' reserves a creature face down (a Rest).');
       });
       closeSheet();
       return;
@@ -666,7 +718,7 @@
       } else if (a === 'ending') {
         var card2 = info(id), end = textLine(card2, /^Ending/) || '', m = end.match(/\{Essence (\d+)\}/);
         if (m && !payAny(c.owner, +m[1])) { toast("Can't pay " + m[1] + ' for the Ending.'); return; }
-        if (/your (Act|action)\b/i.test(end)) useAction(c.owner);
+        if (/your (Act|action)\b/i.test(end)) useAct(c.owner, 'cast');   // which action pays an Ending is still open; counted as Cast
         move(id, { z: /Obliterate this Tale/i.test(end) ? 'obl' : 'fade' });
         toast(card2.name + ' ends: ' + end.replace(/^Ending\s*[—-]\s*[^:]*:\s*/, ''));
       } else if (a === 'deed') {
@@ -729,14 +781,38 @@
     pileSheet(s, 'dream');
   }
 
-  // Recover and Meditate can be your Act, or your Rest (instead of Fight).
+  // Lock (keyword, Magi, Dec 17): a card Locks a lane until a stated time.
+  // While Locked it can't be pushed and entering creatures don't unlock it;
+  // when the time ends it unlocks if both sides have creatures.
+  function lockSheet(l) {
+    var st = G.lanes[l], T = G.turn + 2;
+    openSheet('<div class="gf-sheet-body"><h3>Lane ' + (l + 1) + ': Lock</h3><p class="gf-dim">' + esc(laneOpen(l) ? 'Open: it can be pushed.' : laneWhy(l) + '.') +
+      ' "Your next turn" is turn ' + T + '.</p><div class="gf-group"><div>' +
+      '<button type="button" class="gf-act" data-lk="start">Lock until the start of your next turn (Lock)</button>' +
+      '<button type="button" class="gf-act" data-lk="end">Lock until the end of your next turn (Rime Flash, Spare Key)</button>' +
+      (st.lock ? '<button type="button" class="gf-act" data-lk="off">End the Lock now</button>' : '') +
+      '<button type="button" class="gf-act" data-lk="open">Fix: open the lane</button>' +
+      '<button type="button" class="gf-act" data-lk="shut">Fix: lock it until a new creature enters</button></div></div></div>');
+    $('gfSheetBox').querySelector('.gf-sheet-body').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-lk]'); if (!b) return;
+      var k = b.dataset.lk;
+      closeSheet();
+      act(function () {
+        if (k === 'start' || k === 'end') { st.lock = { until: T, at: k }; toast('Lane ' + (l + 1) + ' is Locked until the ' + k + ' of turn ' + T + '.'); }
+        else if (k === 'off') { st.lock = null; st.wait = false; st.open = bothHold(l); }
+        else if (k === 'open') { st.lock = null; st.wait = false; st.open = true; }
+        else { st.lock = null; st.open = false; st.wait = true; }
+      });
+    });
+  }
+
+  // Recover and Meditate are Rests (A53).
   function restSheet(s, kind) {
     var seat = G.seats[s], label = kind === 'recover' ? 'Recover' : 'Meditate';
     var what = kind === 'recover' ? 'Ready everything you control.' : 'Refill your hand to ' + handSize(s) + '.';
     openSheet('<div class="gf-sheet-body"><h3>' + esc(seat.name) + ': ' + label + '</h3><p class="gf-dim">' + what +
-      ' It can be your Act, or your Rest, which takes the place of your Fight (no push this turn).</p><div class="gf-group"><div>' +
-      '<button type="button" class="gf-act" data-rest="act">' + label + ' as your Act</button>' +
-      '<button type="button" class="gf-act" data-rest="rest">' + label + ' as Rest (instead of Fight)</button>' +
+      ' This is your Rest action.</p><div class="gf-group"><div>' +
+      '<button type="button" class="gf-act" data-rest="rest">' + label + ' as your Rest</button>' +
       '<button type="button" class="gf-act" data-rest="free">' + label + ' (a card says so: free)</button></div></div></div>');
     $('gfSheetBox').querySelector('.gf-sheet-body').addEventListener('click', function (e) {
       var b = e.target.closest('[data-rest]'); if (!b) return;
@@ -752,7 +828,7 @@
           if (seat.hand.length >= handSize(s) && !seat.madness) toast('Hand is already full.');
           while (seat.hand.length < handSize(s) && draw(s, true)) { /* refill */ }
         }
-        if (how === 'act') useAction(s); else if (how === 'rest') useFight(s, 'rest');
+        if (how === 'rest') useAct(s, 'rest');
       });
     });
   }
@@ -761,7 +837,7 @@
   // your hand into your Fade; Meditate later to refill.
   function clearMindSheet(s) {
     var seat = G.seats[s];
-    openSheet('<div class="gf-sheet-body gf-wide"><h3>' + esc(seat.name) + ': Clear Mind</h3><p class="gf-dim">Your Rest (instead of Fight): put any number of cards from your hand into your Fade.</p>' +
+    openSheet('<div class="gf-sheet-body gf-wide"><h3>' + esc(seat.name) + ': Clear Mind</h3><p class="gf-dim">Your Rest action: put any number of cards from your hand into your Fade.</p>' +
       '<form id="gfClearForm" class="gf-form"><div class="gf-full gf-mlist">' + (seat.hand.length ? seat.hand.map(function (id) {
         return '<label class="gf-tick"><input type="checkbox" value="' + id + '"> ' + esc(nameOf(id)) + '</label>';
       }).join('') : '<span class="gf-dim">Your hand is empty.</span>') + '</div><button class="btn" type="submit">Clear Mind</button></form></div>');
@@ -771,7 +847,7 @@
       var ids = [].slice.call(f.querySelectorAll('input:checked')).map(function (x) { return x.value; });
       act(function () {
         ids.forEach(function (id) { move(id, { z: 'fade' }); });
-        useFight(s, 'rest');
+        useAct(s, 'rest');
         toast(seat.name + ' clears their mind: ' + ids.length + ' card' + (ids.length === 1 ? '' : 's') + ' to the Fade.');
       });
       closeSheet();
@@ -826,6 +902,7 @@
       return;
     }
     if ((t = e.target.closest('[data-push]'))) { startPush(G.active, +t.dataset.push); return; }
+    if ((t = e.target.closest('[data-lock]'))) { lockSheet(+t.dataset.lock); return; }
     if ((t = e.target.closest('[data-maneuver]'))) { maneuverSheet(+t.dataset.maneuver); return; }
     if ((t = e.target.closest('[data-step]'))) {
       var s = +t.dataset.seat, k = t.dataset.step, d = +t.dataset.d;
@@ -871,10 +948,9 @@
     else if (a === 'pickdone' || a === 'pickskip') { finishPick(a === 'pickdone'); }
     else if (a === 'end') {
       var s = G.seats[G.active];
-      var owed = [];   // Magi, Dec 2: you must Act, and you must Fight or Rest
-      if (!G.acted) owed.push('Act');
-      if (!G.fought) owed.push('Fight or Rest');
-      if (owed.length && !window.confirm(s.name + ' has not used their ' + owed.join(' or ') + ' this turn, and every turn must have both. End the turn anyway?')) return;
+      lanesInit();
+      var need = actsNeeded(), done = ACTS.filter(function (k) { return G.acts[k]; }).length;   // A53: both actions are mandatory
+      if (done < need && !window.confirm(s.name + ' has taken ' + done + ' of ' + need + ' different actions this turn, and every turn must take ' + need + ' (unless none is legal). End the turn anyway?')) return;
       if (s.hand.length > handSize(G.active)) toast(s.name + ' holds ' + s.hand.length + ' cards: discard down to ' + handSize(G.active) + '.');
       act(function () {
         var gone = [];
@@ -888,7 +964,13 @@
         });
         if (gone.length) toast('End of turn: ' + gone.join(', ') + ' fade.');
         Object.keys(G.cards).forEach(function (id) { G.cards[id].dmg = 0; });   // damage marks last until end of turn
-        G.active = 1 - G.active; G.turn += 1; G.acted = 0; G.fought = 0; G.fightAs = null;
+        G.broke.forEach(function (b, l) {   // A54: relock where an Anchor broke this turn
+          if (b) { G.lanes[l].open = false; G.lanes[l].wait = true; toast('End of turn: lane ' + (l + 1) + ' locks (an Anchor broke there). It opens when a new creature enters.'); }
+        });
+        G.broke = [false, false, false];
+        expireLocks('end', G.turn);
+        G.active = 1 - G.active; G.turn += 1; G.acts = { cast: 0, summon: 0, fight: 0, rest: 0 };
+        expireLocks('start', G.turn);
         push = null;
       });
       if (G.autoSpin && G.view !== G.active) spin();
@@ -934,10 +1016,11 @@
     return steps;
   }
   function startPush(a, l) {
-    if (!laneIds(1 - a, l).filter(holds).length) { toast("Can't push a lane with no opposing creatures (Fortifications don't hold a lane open)."); return; }
-    var extra = !!G.fought;
+    if (!laneOpen(l)) { toast(laneWhy(l) + '.'); return; }
+    lanesInit();
+    var extra = !!G.acts.fight;
     act(function () {
-      if (!extra) useFight(a, 'push');
+      if (!extra) useAct(a, 'fight');
       push = { a: a, l: l, steps: buildSteps(a, l), i: 0, mod: 0, broke: [false, false], log: ['Push on lane ' + (l + 1) + ' by ' + G.seats[a].name + '.'], stage: 'stack' };
       skipGone();
     });
@@ -983,6 +1066,7 @@
     var other = 1 - s;
     if (push.broke[s]) { log.push('No creatures left on ' + G.seats[s].name + "'s side, but an anchor already broke there this push."); return; }
     push.broke[s] = true;
+    G.broke[push.l] = true;   // A54: the lane relocks at end of turn
     var anchors = G.seats[s].lanes[push.l].anchors;
     if (anchors.length) {
       var aid = anchors.shift(); G.seats[s].hand.push(aid); G.seats[other].majesty += 1;
@@ -1235,19 +1319,19 @@
   // from one lane to one other lane, to the back in the order you pick.
   // A48: Maneuver moves ONE creature you own to the back of another lane (no
   // pinning), or brings in your face-down Reserve creature: turned face up
-  // and cast (pay, Bloom) to any spot in any lane. Either is your Act.
+  // and cast (pay, Bloom) to any spot in any lane. Either is your Rest.
   function maneuverSheet(s) {
     var seat = G.seats[s], mine = [];
     seat.lanes.forEach(function (ln, l) { ln.cards.forEach(function (id) { if (G.cards[id].owner === s && movable(id)) mine.push({ id: id, l: l }); }); });
     var amb = seat.reserve.filter(function (id) { return G.cards[id].amb; })[0];
     var h = '<div class="gf-sheet-body gf-wide"><h3>' + esc(seat.name) + ': Maneuver</h3>' +
-      '<p class="gf-dim">Move one creature you own to the back of another lane. This is your Act.</p>' +
+      '<p class="gf-dim">Move one creature you own to the back of another lane. This is your Rest.</p>' +
       '<form id="gfManForm" class="gf-form"><label class="gf-full">Creature <select name="who">' +
       (mine.length ? mine.map(function (m) { return '<option value="' + m.id + '">' + esc(nameOf(m.id)) + ' (power ' + power(m.id) + ', lane ' + (m.l + 1) + ')</option>'; }).join('') : '<option value="">No creatures you own in a lane</option>') +
       '</select></label><label>To <select name="to"><option value="0">Lane 1</option><option value="1">Lane 2</option><option value="2">Lane 3</option></select></label>' +
       '<button class="btn" type="submit">Maneuver</button></form>';
     if (amb) {
-      h += '<h3>Bring in the Reserve creature</h3><p class="gf-dim">' + esc(nameOf(amb)) + ' turns face up and is cast (pay its cost, Bloom) to the spot you pick. This is your Act.</p>' +
+      h += '<h3>Bring in the Reserve creature</h3><p class="gf-dim">' + esc(nameOf(amb)) + ' turns face up and is summoned (pay its cost, Bloom) to the spot you pick. This Deploy is your Rest.</p>' +
         '<form id="gfAmbForm" class="gf-form"><label>Lane <select name="l"><option value="0">Lane 1</option><option value="1">Lane 2</option><option value="2">Lane 3</option></select></label>' +
         '<label>Spot <select name="at"></select></label><button class="btn" type="submit">Bring it in</button></form>';
     }
@@ -1260,7 +1344,7 @@
       if (w.l === to) { toast(nameOf(id) + ' is already in lane ' + (to + 1) + '.'); return; }
       act(function () {
         move(id, { z: 'lane', s: s, l: to });
-        useAction(s);
+        useAct(s, 'rest');
         toast(seat.name + ' maneuvers ' + nameOf(id) + ' to the back of lane ' + (to + 1) + '.');
       });
       closeSheet();

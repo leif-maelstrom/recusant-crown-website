@@ -875,15 +875,15 @@
   // Turn-1 Mulligan (Magi, Dec 19): fixes a turn-1 player who can't act and
   // would end early (losing 1 Majesty). Offered through Clear Mind and
   // Meditate on each player's first turn, and it is that turn's Rest.
-  // PLACEHOLDER size until Magi decides: the setup partial mulligan (put back
-  // any number of cards, shuffle, draw that many).
+  // Magi (Dec 19): put X cards from your hand on the bottom of your Dream,
+  // draw X, then shuffle your Dream.
   function canMulligan(s) { return G.active === s && G.turn <= 2; }
   function mulliganOffer(s) {
     return canMulligan(s) ? '<button type="button" class="gf-act" data-mulligan="' + s + '">Mulligan instead (first turn only)</button>' : '';
   }
   function mulliganSheet(s) {
     var seat = G.seats[s];
-    openSheet('<div class="gf-sheet-body gf-wide"><h3>' + esc(seat.name) + ': Mulligan</h3><p class="gf-dim">First turn only, as your Rest: put back any number of cards from your hand, shuffle your Dream, then draw that many. (Size is a placeholder until the rule is set.)</p>' +
+    openSheet('<div class="gf-sheet-body gf-wide"><h3>' + esc(seat.name) + ': Mulligan</h3><p class="gf-dim">First turn only, as your Rest: put any number of cards from your hand on the bottom of your Dream, draw that many, then shuffle your Dream.</p>' +
       '<form id="gfMullForm" class="gf-form"><div class="gf-full gf-mlist">' + (seat.hand.length ? seat.hand.map(function (id) {
         return '<label class="gf-tick"><input type="checkbox" value="' + id + '"> ' + esc(nameOf(id)) + '</label>';
       }).join('') : '<span class="gf-dim">Your hand is empty.</span>') + '</div><button class="btn" type="submit">Mulligan</button></form></div>');
@@ -893,8 +893,8 @@
       var ids = [].slice.call(f.querySelectorAll('input:checked')).map(function (x) { return x.value; });
       act(function () {
         ids.forEach(function (id) { var i = seat.hand.indexOf(id); if (i >= 0) seat.hand.splice(i, 1); seat.dream.push(id); });
+        for (var n = 0; n < ids.length && draw(s, true); n++) { /* draw X from the top */ }
         seat.dream = shuffle(seat.dream);
-        for (var n = 0; n < ids.length && draw(s, true); n++) { /* redraw */ }
         useAct(s, 'rest');
         toast(seat.name + ' mulligans ' + ids.length + ' card' + (ids.length === 1 ? '' : 's') + '.');
       });

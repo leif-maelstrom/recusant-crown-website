@@ -516,6 +516,7 @@
       '<button type="button" class="gf-mini" data-recover="' + s + '">Recover</button>' +
       '<button type="button" class="gf-mini" data-meditate="' + s + '">Meditate</button>' +
       '<button type="button" class="gf-mini" data-clear="' + s + '">Clear Mind</button>' +
+      (canMulligan(s) ? '<button type="button" class="gf-mini" data-mulligan="' + s + '" title="Your first turn only: a Rest, offered through Clear Mind and Meditate.">Mulligan</button>' : '') +
       '<button type="button" class="gf-mini" data-maneuver="' + s + '">Maneuver</button>' +
       '<button type="button" class="gf-mini" data-figment="' + s + '">Make figment</button></div>';
     var piles = '<div class="gf-piles">' + pile(s, 'dream', 'Dream') + pile(s, 'fade', 'Fade') + pile(s, 'obl', 'Oblivion') + '</div>';
@@ -823,11 +824,14 @@
   function restSheet(s, kind) {
     var seat = G.seats[s], label = kind === 'recover' ? 'Recover' : 'Meditate';
     var what = kind === 'recover' ? 'Ready everything you control.' : 'Refill your hand to ' + handSize(s) + '.';
+    if (kind === 'meditate' && seat.madness && noMeditateMadness(s)) what += ' Devour Mind: you can\'t remove Madness by Meditating.';
     openSheet('<div class="gf-sheet-body"><h3>' + esc(seat.name) + ': ' + label + '</h3><p class="gf-dim">' + what +
       ' This is your Rest action.</p><div class="gf-group"><div>' +
       '<button type="button" class="gf-act" data-rest="rest">' + label + ' as your Rest</button>' +
-      '<button type="button" class="gf-act" data-rest="free">' + label + ' (a card says so: free)</button></div></div></div>');
+      '<button type="button" class="gf-act" data-rest="free">' + label + ' (a card says so: free)</button>' +
+      (kind === 'meditate' ? mulliganOffer(s) : '') + '</div></div></div>');
     $('gfSheetBox').querySelector('.gf-sheet-body').addEventListener('click', function (e) {
+      var m = e.target.closest('[data-mulligan]'); if (m) { mulliganSheet(s); return; }
       var b = e.target.closest('[data-rest]'); if (!b) return;
       var how = b.dataset.rest;
       closeSheet();
@@ -853,8 +857,9 @@
     openSheet('<div class="gf-sheet-body gf-wide"><h3>' + esc(seat.name) + ': Clear Mind</h3><p class="gf-dim">Your Rest action: put any number of cards from your hand into your Fade.</p>' +
       '<form id="gfClearForm" class="gf-form"><div class="gf-full gf-mlist">' + (seat.hand.length ? seat.hand.map(function (id) {
         return '<label class="gf-tick"><input type="checkbox" value="' + id + '"> ' + esc(nameOf(id)) + '</label>';
-      }).join('') : '<span class="gf-dim">Your hand is empty.</span>') + '</div><button class="btn" type="submit">Clear Mind</button></form></div>');
+      }).join('') : '<span class="gf-dim">Your hand is empty.</span>') + '</div><button class="btn" type="submit">Clear Mind</button>' + mulliganOffer(s) + '</form></div>');
     var f = $('gfClearForm');
+    var mb = f.querySelector('[data-mulligan]'); if (mb) mb.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); mulliganSheet(s); });
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var ids = [].slice.call(f.querySelectorAll('input:checked')).map(function (x) { return x.value; });
@@ -865,6 +870,40 @@
       });
       closeSheet();
     });
+  }
+
+  // Turn-1 Mulligan (Magi, Dec 19): fixes a turn-1 player who can't act and
+  // would end early (losing 1 Majesty). Offered through Clear Mind and
+  // Meditate on each player's first turn, and it is that turn's Rest.
+  // Magi (Dec 19): put X cards from your hand on the bottom of your Dream,
+  // draw X, then shuffle your Dream.
+  function canMulligan(s) { return G.active === s && G.turn <= 2; }
+  function mulliganOffer(s) {
+    return canMulligan(s) ? '<button type="button" class="gf-act" data-mulligan="' + s + '">Mulligan instead (first turn only)</button>' : '';
+  }
+  function mulliganSheet(s) {
+    var seat = G.seats[s];
+    openSheet('<div class="gf-sheet-body gf-wide"><h3>' + esc(seat.name) + ': Mulligan</h3><p class="gf-dim">First turn only, as your Rest: put any number of cards from your hand on the bottom of your Dream, draw that many, then shuffle your Dream.</p>' +
+      '<form id="gfMullForm" class="gf-form"><div class="gf-full gf-mlist">' + (seat.hand.length ? seat.hand.map(function (id) {
+        return '<label class="gf-tick"><input type="checkbox" value="' + id + '"> ' + esc(nameOf(id)) + '</label>';
+      }).join('') : '<span class="gf-dim">Your hand is empty.</span>') + '</div><button class="btn" type="submit">Mulligan</button></form></div>');
+    var f = $('gfMullForm');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var ids = [].slice.call(f.querySelectorAll('input:checked')).map(function (x) { return x.value; });
+      act(function () {
+        ids.forEach(function (id) { var i = seat.hand.indexOf(id); if (i >= 0) seat.hand.splice(i, 1); seat.dream.push(id); });
+        for (var n = 0; n < ids.length && draw(s, true); n++) { /* draw X from the top */ }
+        seat.dream = shuffle(seat.dream);
+        useAct(s, 'rest');
+        toast(seat.name + ' mulligans ' + ids.length + ' card' + (ids.length === 1 ? '' : 's') + '.');
+      });
+      closeSheet();
+    });
+  }
+  // Devour Mind #39: its controller can't remove Madness by Meditating.
+  function noMeditateMadness(s) {
+    return Object.keys(G.cards).some(function (id) { var w = G.cards[id].num === 39 && locate(id); return w && w.s === s && BATTLEFIELD[w.z]; });
   }
 
   function figmentSheet(s) {
@@ -930,6 +969,7 @@
     if ((t = e.target.closest('[data-recover]'))) { restSheet(+t.dataset.recover, 'recover'); return; }
     if ((t = e.target.closest('[data-meditate]'))) { restSheet(+t.dataset.meditate, 'meditate'); return; }
     if ((t = e.target.closest('[data-clear]'))) { clearMindSheet(+t.dataset.clear); return; }
+    if ((t = e.target.closest('[data-mulligan]'))) { mulliganSheet(+t.dataset.mulligan); return; }
     if ((t = e.target.closest('[data-figment]'))) { figmentSheet(+t.dataset.figment); return; }
     if ((t = e.target.closest('[data-pile]'))) { pileSheet(+t.dataset.seat, t.dataset.pile); return; }
     if ((t = e.target.closest('.gf-card[data-id]'))) { cardSheet(t.dataset.id); }

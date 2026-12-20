@@ -205,8 +205,8 @@
   }
   function act(fn) { snap(); fn(); commit(); }
 
-  function info(id) { var c = G.cards[id]; return c.fig ? null : byNum[c.num]; }
-  function nameOf(id) { var c = G.cards[id]; return c.fig ? c.fig.name : (info(id) || {}).name || '?'; }
+  function info(id) { var c = G.cards[id]; return !c || c.fig ? null : byNum[c.num]; }   // a figment that left play is gone from G.cards
+  function nameOf(id) { var c = G.cards[id]; if (!c) return 'A figment'; return c.fig ? c.fig.name : (info(id) || {}).name || '?'; }
   function basePower(id) {
     var c = G.cards[id];
     if (c.fig) return Number(c.fig.power) || 0;
@@ -750,9 +750,9 @@
         G.seats[1 - w.s].majesty += 1;
         toast(seat.name + "'s anchor breaks: " + nameOf(id) + ' goes to their hand (cast it now if you like). ' + G.seats[1 - w.s].name + ' gains 1 Majesty.');
       } else if (a === 'to') {
-        var nth = b.dataset.nth ? Math.max(1, Math.floor(+($('gfNth') || {}).value || 1)) : 0;
+        var nth = b.dataset.nth ? Math.max(1, Math.floor(+($('gfNth') || {}).value || 1)) : 0, nm = nameOf(id);
         move(id, { z: b.dataset.z, s: b.dataset.s == null ? null : +b.dataset.s, l: b.dataset.l == null ? null : +b.dataset.l, top: !!b.dataset.top, nth: nth });
-        if (nth > 1) toast(nameOf(id) + ' goes ' + nth + (nth % 10 === 2 && nth % 100 !== 12 ? 'nd' : nth % 10 === 3 && nth % 100 !== 13 ? 'rd' : nth % 10 === 1 && nth % 100 !== 11 ? 'st' : 'th') + ' from the top of its Dream.');
+        if (nth > 1 && G.cards[id]) toast(nm + ' goes ' + nth + (nth % 10 === 2 && nth % 100 !== 12 ? 'nd' : nth % 10 === 3 && nth % 100 !== 13 ? 'rd' : nth % 10 === 1 && nth % 100 !== 11 ? 'st' : 'th') + ' from the top of its Dream.');
       }
     });
     if (a === 'chapter' && G.cards[id]) {   // run the new chapter's drafted steps, if any
@@ -1186,6 +1186,7 @@
     var el = $('gfPush');
     if (!el) { el = document.createElement('div'); el.id = 'gfPush'; el.className = 'gf-push'; $('gfTable').parentNode.insertBefore(el, $('gfTable')); }
     if (!push) { el.hidden = true; el.innerHTML = ''; return; }
+    if (push.stage === 'stack') skipGone();   // a card moved off the lane by hand mid-push (a figment is deleted)
     el.hidden = false;
     var a = push.a, h = '<div class="gf-push-head"><b>Push, lane ' + (push.l + 1) + '</b> <span>' + esc(G.seats[a].name) + ' attacks</span>' +
       '<button type="button" class="gf-mini" data-pq="close">Close</button></div>';

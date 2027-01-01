@@ -53,7 +53,6 @@ window.RC_ART_V = {
   "0051-gold-haired-borrower": "588f6c4c",
   "0052-nameless-jack": "b6fad4f0",
   "0053-the-naked-emperor": "05de99fc",
-  "0054-grimaulkin": "05d1d168",
   "0055-m-bius-beast": "e97d0f9c",
   "0056-hold-the-thread": "ffb66669",
   "0057-qualia-weaver": "628c6690",

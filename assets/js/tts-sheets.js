@@ -284,7 +284,7 @@ window.RC_TTS = {
   "54": [
    0,
    53,
-   "Grimaulkin"
+   "Court Toady"
   ],
   "55": [
    0,

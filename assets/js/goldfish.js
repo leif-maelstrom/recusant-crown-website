@@ -825,6 +825,7 @@
       ' "Your next turn" is turn ' + T + '.</p><div class="gf-group"><div>' +
       '<button type="button" class="gf-act" data-lk="start">Lock until the start of your next turn (Lock)</button>' +
       '<button type="button" class="gf-act" data-lk="end">Lock until the end of your next turn (Rime Flash, Spare Key)</button>' +
+      '<button type="button" class="gf-act" data-lk="endOther">Lock until the end of the other seat\'s next turn, turn ' + (G.turn + 1) + ' (Rime Flash sprung by the other seat)</button>' +
       (st.lock ? '<button type="button" class="gf-act" data-lk="off">End the Lock now</button>' : '') +
       '<button type="button" class="gf-act" data-lk="open">Fix: open the lane</button>' +
       '<button type="button" class="gf-act" data-lk="shut">Fix: lock it until a new creature enters</button></div></div></div>');
@@ -833,7 +834,8 @@
       var k = b.dataset.lk;
       closeSheet();
       act(function () {
-        if (k === 'start' || k === 'end') { st.lock = { until: T, at: k }; toast('Lane ' + (l + 1) + ' is Locked until the ' + k + ' of turn ' + T + '.'); }
+        if (k === 'endOther') { st.lock = { until: G.turn + 1, at: 'end' }; toast('Lane ' + (l + 1) + ' is Locked until the end of turn ' + (G.turn + 1) + '.'); }
+        else if (k === 'start' || k === 'end') { st.lock = { until: T, at: k }; toast('Lane ' + (l + 1) + ' is Locked until the ' + k + ' of turn ' + T + '.'); }
         else if (k === 'off') { st.lock = null; st.wait = false; st.open = bothHold(l); }
         else if (k === 'open') { st.lock = null; st.wait = false; st.open = true; }
         else { st.lock = null; st.open = false; st.wait = true; }

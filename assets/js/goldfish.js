@@ -862,8 +862,16 @@
         if (kind === 'recover') {
           var all = seat.spell.concat(seat.reserve);
           seat.lanes.forEach(function (ln) { all = all.concat(ln.cards, ln.bg); });
-          all.forEach(function (id) { if (!G.cards[id].shat) G.cards[id].ex = false; });
-          toast(seat.name + ' recovers: everything is ready.');
+          // The Briar Castle (#615, Magi Jan 1): on its lane, only one exhausted
+          // creature on the opposing side recovers; its controller chooses.
+          var briar = [], held = [];
+          seat.lanes.forEach(function (ln, l) {
+            if (!G.seats[1 - s].lanes[l].bg.some(function (id) { return G.cards[id].num === 615 && !G.cards[id].down; })) return;
+            var tired = ln.cards.filter(function (id) { return isCreature(id) && G.cards[id].ex && !G.cards[id].shat; });
+            held = held.concat(tired.slice(1)); if (tired.length > 1) briar.push(l + 1);
+          });
+          all.forEach(function (id) { if (!G.cards[id].shat && held.indexOf(id) < 0) G.cards[id].ex = false; });
+          toast(seat.name + ' recovers: everything is ready' + (briar.length ? ', except on lane ' + briar.join(' and ') + ': The Briar Castle lets only one exhausted creature recover there (the front one was readied; swap by hand if you choose another).' : '.'));
         } else {
           if (seat.hand.length >= handSize(s) && !seat.madness) toast('Hand is already full.');
           while (seat.hand.length < handSize(s) && draw(s, true)) { /* refill */ }

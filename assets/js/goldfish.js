@@ -272,7 +272,7 @@
       var lst = G.lanes[dest.l]; if (!lst.lock) lst.wait = false;   // a new creature entered (A54)
     }
     if (!(from && from.z === 'lane' && dest.z === 'lane')) c.shat = false;
-    if (!laneToLane) { c.pc = 0; c.doom = 0; c.gen = 0; c.blot = 0; c.dis = false; c.pitch = false; c.ch = 0; c.track = null; c.tg = null; c.amb = false; c.dmg = 0; }
+    if (!laneToLane) { c.came = dest.z === 'lane' ? G.turn : null; c.pc = 0; c.doom = 0; c.gen = 0; c.blot = 0; c.dis = false; c.pitch = false; c.ch = 0; c.track = null; c.tg = null; c.amb = false; c.dmg = 0; }
     if (!BATTLEFIELD[dest.z]) questsLose(id);
     if (!BATTLEFIELD[dest.z]) { c.ex = false; c.down = false; c.sf = null; }
     if (c.fig && !BATTLEFIELD[dest.z]) { delete G.cards[id]; toast(c.fig.name + ' (figment) leaves the game.'); return; }
@@ -541,7 +541,8 @@
       var ln = seat.lanes[l];
       return '<div class="gf-lane" data-zone="lane" data-seat="' + s + '" data-lane="' + l + '">' +
         '<h4>Lane ' + (l + 1) + ' <span class="gf-total" title="Power from ready creatures">' + laneTotal(s, l) + ' power</span>' +
-        (s === G.active && !push ? (laneOpen(l) ? ' <button type="button" class="gf-mini gf-pushbtn" data-push="' + l + '">Push</button>' : ' <span class="gf-dim" title="' + esc(laneWhy(l)) + '">' + (G.lanes[l].lock ? 'Locked' : 'locked') + '</span>') + ' <button type="button" class="gf-mini" data-lock="' + l + '" title="Lock this lane (Lock, Rime Flash, Spare Key) or fix its state">Lock</button>' : '') + '</h4>' +
+        (s === G.active && !push ? (laneOpen(l) ? ' <button type="button" class="gf-mini gf-pushbtn" data-push="' + l + '">Push</button>' : ' <span class="gf-dim" title="' + esc(laneWhy(l)) + '">' + (G.lanes[l].lock ? 'Locked' : 'locked') + '</span>') + ' <button type="button" class="gf-mini" data-lock="' + l + '" title="Lock this lane (Lock, Rime Flash, Spare Key) or fix its state">Lock</button>' : '') +
+        (s !== G.active && !push && laneOpen(l) && rushReady(s, l) ? ' <button type="button" class="gf-mini gf-pushbtn" data-rush="' + l + '" data-rseat="' + s + '" title="Rush pushes on any player\'s turn">Rush push</button>' : '') + '</h4>' +
         '<div class="gf-lane-cards">' + ln.cards.map(function (id) { return cardHtml(id); }).join('') + '</div>' +
         (ln.bg.length ? '<div class="gf-bg">' + ln.bg.map(function (id) { return cardHtml(id); }).join('') + '</div>' : '') +
         '<div class="gf-anchors">' + ln.anchors.map(function (id) { return '<button type="button" class="gf-card gf-anchor" data-id="' + id + '" title="Dream Anchor"><div class="gf-back"></div></button>'; }).join('') +
@@ -1000,6 +1001,7 @@
       render();
       return;
     }
+    if ((t = e.target.closest('[data-rush]'))) { startPush(+t.dataset.rseat, +t.dataset.rush); return; }
     if ((t = e.target.closest('[data-push]'))) { startPush(G.active, +t.dataset.push); return; }
     if ((t = e.target.closest('[data-lock]'))) { lockSheet(+t.dataset.lock); return; }
     if ((t = e.target.closest('[data-maneuver]'))) { maneuverSheet(+t.dataset.maneuver); return; }
@@ -1115,12 +1117,16 @@
     alt(pick(A, 'Rearguard'), pick(B, 'Rearguard'), 'Rearguard');
     return steps;
   }
+  // Rush works on any player's turn (Magi, Jan 1): a Rush creature that came
+  // in this turn on the other seat's side may push once any current push ends.
+  function rushReady(s, l) { return laneIds(s, l).filter(function (id) { return G.cards[id].came === G.turn && has(id, 'Rush'); })[0] || null; }
   function startPush(a, l) {
     if (!laneOpen(l)) { toast(laneWhy(l) + '.'); return; }
     lanesInit();
-    var extra = !!G.acts.fight;
+    var offTurn = a !== G.active, extra = !offTurn && !!G.acts.fight;
     act(function () {
-      if (!extra) useAct(a, 'fight');
+      if (offTurn) { var r = rushReady(a, l); if (r) G.cards[r].came = null; }   // one push per Rush creature
+      else if (!extra) useAct(a, 'fight');
       push = { a: a, l: l, steps: buildSteps(a, l), i: 0, mod: 0, broke: [false, false], log: ['Push on lane ' + (l + 1) + ' by ' + G.seats[a].name + '.'], stage: 'stack' };
       skipGone();
     });

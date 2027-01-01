@@ -1359,7 +1359,7 @@ window.RC_TTS = {
   "322": [
    3,
    61,
-   "Virtue of Balance"
+   "Crested Devastator"
   ],
   "323": [
    3,

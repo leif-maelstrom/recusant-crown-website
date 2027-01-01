@@ -269,7 +269,6 @@ window.RC_ART_V = {
   "0319-the-snow-queen": "14fa163d",
   "0320-aven-grande-veneur": "135c26ef",
   "0321-sevenfold-seraph": "8849a6ac",
-  "0322-virtue-of-balance": "346ca1e7",
   "0323-burning-tower": "7233d13c",
   "0324-glow-harvest": "186b7dc8",
   "0325-icesand-burst": "14292f15",

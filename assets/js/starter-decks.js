@@ -86,7 +86,7 @@ window.RC_STARTER_DECKS = [
   },
   {
     "id": "light-the-ascendant-host", "name": "The Ascendant Host", "faction": "Light", "set": "Fablemire-r2", "starter": "Starter 2: Resolve vs Light",
-    "description": "Rich and righteous. Angels bloom faster than anyone and Choir Recruiter keeps finding more, while Ivory Keep and Virtue of Vigilance hold the walls. Spend the Light as fast as it comes: Dawnbringer Herald burns creatures, Burning Grasp withers them, Cathedral Pleroma and Laelaps make every point count. Sevenfold Seraph and Burning Tower close it out.",
+    "description": "Rich and righteous. Angels bloom faster than anyone and Choir Recruiter keeps finding more, while Ivory Keep and Virtue of Vigilance hold the walls. Spend the Light as fast as it comes: Focus Cutter burns creatures, Disintegrate erases them, Burning Grasp withers them, Cathedral Pleroma and Laelaps make every point count. Sevenfold Seraph and Burning Tower close it out.",
     "cards": [
       { "qty": 5, "number": 301, "name": "Marble Cherub" },
       { "qty": 4, "number": 305, "name": "Candlewing Seraph" },

@@ -179,7 +179,7 @@ window.RC_TTS = {
   "33": [
    0,
    32,
-   "Snapcaster's Wand"
+   "Conductor's Wand"
   ],
   "34": [
    0,

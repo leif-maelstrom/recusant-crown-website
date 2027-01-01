@@ -32,7 +32,7 @@ window.RC_ART_V = {
   "0030-curse-of-waking": "afa24cec",
   "0031-rime-flash": "9a42909e",
   "0032-dream-catcher": "a88c981e",
-  "0033-snapcasters-wand": "912f00ee",
+  "0033-conductors-wand": "912f00ee",
   "0034-frog-curse": "4a0d5953",
   "0035-thought-cycle": "cc80362c",
   "0036-eroding-focus": "028b49a1",

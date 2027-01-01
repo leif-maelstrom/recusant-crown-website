@@ -215,8 +215,9 @@
   }
   function power(id) { return basePower(id) + (G.cards[id].pc || 0); }
   function isCreature(id) { var c = G.cards[id]; return !!c.fig || (info(id) || {}).kind === 'Entity'; }
-  // Steadfast (Rules Bible XI): the creature can't shatter; damage still
-  // marks it. Printed as a keyword, or granted by a card (c.sf: 'eot' lasts
+  // Steadfast (Rules Bible XI, Magi Jan 1): damage can't shatter it; if damage
+  // would, opponents Disregard it until end of turn (c.dis: their hits skip
+  // it). Shatter effects that aren't damage still shatter it. Printed as a keyword, or granted by a card (c.sf: 'eot' lasts
   // until end of turn, 'on' until you remove it).
   function printedSteadfast(id) { var card = info(id); return !!card && /(^|[.\n]\s*)Steadfast\b/.test(card.text || ''); }
   function steadfast(id) { return isCreature(id) && (!!G.cards[id].sf || printedSteadfast(id)); }
@@ -271,7 +272,7 @@
       var lst = G.lanes[dest.l]; if (!lst.lock) lst.wait = false;   // a new creature entered (A54)
     }
     if (!(from && from.z === 'lane' && dest.z === 'lane')) c.shat = false;
-    if (!laneToLane) { c.pc = 0; c.doom = 0; c.gen = 0; c.blot = 0; c.pitch = false; c.ch = 0; c.track = null; c.tg = null; c.amb = false; c.dmg = 0; }
+    if (!laneToLane) { c.pc = 0; c.doom = 0; c.gen = 0; c.blot = 0; c.dis = false; c.pitch = false; c.ch = 0; c.track = null; c.tg = null; c.amb = false; c.dmg = 0; }
     if (!BATTLEFIELD[dest.z]) questsLose(id);
     if (!BATTLEFIELD[dest.z]) { c.ex = false; c.down = false; c.sf = null; }
     if (c.fig && !BATTLEFIELD[dest.z]) { delete G.cards[id]; toast(c.fig.name + ' (figment) leaves the game.'); return; }
@@ -488,6 +489,7 @@
     var chips = '';
     if (isCreature(id) && (c.pc || c.fig) && !opts.noStats) chips += '<span class="gf-pow' + (c.pc > 0 ? ' up' : c.pc < 0 ? ' down' : '') + '">' + power(id) + '</span>';
     if (c.shat) chips += '<span class="gf-chip gf-shat">Shattered</span>';
+    else if (c.dis && !c.down) chips += '<span class="gf-chip gf-sf">Disregarded</span>';
     else if (c.sf && !c.down) chips += '<span class="gf-chip gf-sf">Steadfast</span>';
     if (c.doom) chips += '<span class="gf-chip gf-doom">Doom ' + c.doom + '</span>';
     if (c.blot) chips += '<span class="gf-chip gf-doom">Blot ' + c.blot + '</span>';
@@ -1035,7 +1037,7 @@
           move(id, { z: doomed ? 'obl' : 'fade' });
         });
         if (gone.length) toast('End of turn: ' + gone.join(', ') + ' fade.');
-        Object.keys(G.cards).forEach(function (id) { G.cards[id].dmg = 0; if (G.cards[id].sf === 'eot') G.cards[id].sf = null; });   // damage marks and "until end of turn" Steadfast last until end of turn
+        Object.keys(G.cards).forEach(function (id) { G.cards[id].dmg = 0; G.cards[id].dis = false; if (G.cards[id].sf === 'eot') G.cards[id].sf = null; });   // damage marks and "until end of turn" Steadfast last until end of turn
         G.broke.forEach(function (b, l) {   // A54: relock where an Anchor broke this turn
           if (b) { G.lanes[l].open = false; G.lanes[l].wait = true; toast('End of turn: lane ' + (l + 1) + ' locks (an Anchor broke there). It opens when a new creature enters.'); }
         });
@@ -1111,7 +1113,7 @@
   }
   // Who the next hit on side s lands on: a Heroic creature, else the Leader.
   function targetOn(s) {
-    var ids = laneIds(s, push.l).filter(function (id) { return !G.cards[id].shat && !(push.skipEx && G.cards[id].ex); });
+    var ids = laneIds(s, push.l).filter(function (id) { return !G.cards[id].shat && !G.cards[id].dis && !(push.skipEx && G.cards[id].ex); });
     return ids.filter(function (id) { return has(id, 'Heroic'); })[0] || ids[0] || null;
   }
   function skipGone() {
@@ -1134,12 +1136,14 @@
     else if (+b.amount > 0) { G.seats[by].res[b.res] += +b.amount; c.paid = { s: by, r: b.res, n: +b.amount }; log.push(nameOf(id) + ' shatters; ' + G.seats[by].name + ' collects ' + b.amount + ' ' + b.res + '.'); }
     else log.push(nameOf(id) + ' shatters.');
   }
-  // A Steadfast creature that would shatter in a push doesn't: the damage
-  // stays marked and the hit stops on it (Overload only carries on past a
-  // creature that is destroyed). Its own and other "would shatter" text is
-  // flagged so nothing is missed.
+  // A Steadfast creature that damage would shatter doesn't: opponents
+  // Disregard it until end of turn, so later hits skip it (and break an
+  // anchor if it was the last one standing). The damage stays marked and
+  // this hit stops on it (Overload only carries on past a shattered
+  // creature). Its own and other "would shatter" text is flagged.
   function steadfastHolds(id, log) {
-    log.push(nameOf(id) + ' is Steadfast: it does not shatter (' + (G.cards[id].dmg || 0) + ' damage stays marked).');
+    G.cards[id].dis = true;
+    log.push(nameOf(id) + ' is Steadfast: damage can\'t shatter it, so opponents Disregard it until end of turn (' + (G.cards[id].dmg || 0) + ' damage stays marked; later hits skip it).');
     var notes = shatterNotes(id).filter(function (oid) { return /would shatter/i.test(((info(oid) || {}).text || '').replace(/\([^)]*\)/g, '')); }).map(nameOf);
     if (notes.length) log.push('Check "would shatter" text on: ' + notes.join(', ') + '.');
   }
@@ -1342,8 +1346,8 @@
     var notes = shatterNotes(id);
     var h = '<div class="gf-sheet-body gf-wide"><h3>Shatter ' + esc(nameOf(id)) + '</h3>';
     if (steadfast(id)) {
-      h += '<div class="gf-group gf-warn"><p class="gf-full"><b>' + esc(nameOf(id)) + ' is Steadfast' + (printedSteadfast(id) ? '' : ' (granted' + (c.sf === 'eot' ? ' until end of turn' : '') + ')') + ': it can\'t shatter.</b> Damage still marks it. Shatter it only if a card overrides that (it lost its abilities, or a card obliterates or removes it instead).</p>' +
-        '<div>' + btn('Keep it: no shatter', 'keep') + '</div></div>';
+      h += '<div class="gf-group gf-warn"><p class="gf-full"><b>' + esc(nameOf(id)) + ' is Steadfast' + (printedSteadfast(id) ? '' : ' (granted' + (c.sf === 'eot' ? ' until end of turn' : '') + ')') + ': damage can\'t shatter it.</b> If damage would, opponents Disregard it until end of turn instead. A shatter effect that isn\'t damage still shatters it and pays its Bounty.</p>' +
+        '<div>' + btn('It was damage: Disregard it instead', 'keep') + '</div></div>';
     }
     if (b.majesty) h += '<p>Its Bounty is {Majesty}: 1 Majesty to its owner, ' + esc(G.seats[c.owner].name) + '.</p>';
     else h += '<p>Bounty ' + esc(b.amount == null ? 0 : b.amount) + '. Collected by <select id="gfBountySeat"><option value="0">' + esc(G.seats[0].name) + '</option><option value="1">' + esc(G.seats[1].name) + '</option></select></p>';
@@ -1368,7 +1372,7 @@
         var r = bt.dataset.r, who = sel ? +sel.value : c.owner;
         act(function () {
           c.shat = true; c.ex = true; c.paid = null;
-          var msg = nameOf(id) + ' shatters' + (steadfast(id) ? ' (Steadfast overridden)' : '');
+          var msg = nameOf(id) + ' shatters' + (steadfast(id) ? ' (not by damage, so Steadfast doesn\'t stop it)' : '');
           if (r === 'Majesty') { G.seats[c.owner].majesty += 1; c.paid = { s: c.owner, r: 'Majesty', n: 1 }; msg += '; ' + G.seats[c.owner].name + ' gains 1 Majesty.'; }
           else if (r && +b.amount > 0) { G.seats[who].res[r] += +b.amount; c.paid = { s: who, r: r, n: +b.amount }; msg += '; ' + G.seats[who].name + ' collects ' + b.amount + ' ' + r + '.'; }
           else msg += '; no Bounty.';
@@ -1379,7 +1383,7 @@
       });
     });
     var kb = $('gfSheetBox').querySelector('[data-act="keep"]');
-    if (kb) kb.addEventListener('click', function (e) { e.stopPropagation(); toast(nameOf(id) + ' is Steadfast and stays.'); closeSheet(); });
+    if (kb) kb.addEventListener('click', function (e) { e.stopPropagation(); act(function () { c.dis = true; toast(nameOf(id) + ' is Steadfast: opponents Disregard it until end of turn.'); }); closeSheet(); });
   }
   // Remove Shattered: the creature stays on the battlefield (a card saved
   // it, or the shatter was a slip). It stays exhausted unless you ready it.

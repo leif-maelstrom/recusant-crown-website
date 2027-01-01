@@ -1389,7 +1389,7 @@ window.RC_TTS = {
   "328": [
    3,
    67,
-   "Champions Call"
+   "Coronation Choir"
   ],
   "329": [
    3,
@@ -1569,7 +1569,7 @@ window.RC_TTS = {
   "365": [
    4,
    34,
-   "Midnight Bell"
+   "Spoiled Heiress"
   ],
   "366": [
    4,
@@ -2364,7 +2364,7 @@ window.RC_TTS = {
   "602": [
    6,
    55,
-   "Hush, Little Story"
+   "The Silver Spoon"
   ],
   "603": [
    6,

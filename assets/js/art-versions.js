@@ -301,7 +301,6 @@ window.RC_ART_V = {
   "0351-martyrs-insistence": "fc0124a1",
   "0352-virtue-of-peace": "bb080658",
   "0353-aureate-king": "fd5dbca8",
-  "0354-underlight-angler": "54ab0150",
   "0355-the-glass-slipper": "b6d3689f",
   "0356-misophonia": "1895a900",
   "0357-edict-of-silence": "f53c0cbb",

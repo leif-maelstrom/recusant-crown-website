@@ -206,7 +206,7 @@ window.RC_ART_V = {
   "0235-boilblack-slash": "660ff171",
   "0236-black-amity": "fe26650a",
   "0237-fulminating-darkness": "cdbfc0fb",
-  "0238-dreamsieze": "043ae345",
+  "0238-dreamseize": "043ae345",
   "0239-dive-into-darkness": "2211f46f",
   "0240-nocturne-macabre": "b94c4fad",
   "0241-full-moon-pincher": "3320a735",

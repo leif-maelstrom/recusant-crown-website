@@ -862,16 +862,32 @@
         if (kind === 'recover') {
           var all = seat.spell.concat(seat.reserve);
           seat.lanes.forEach(function (ln) { all = all.concat(ln.cards, ln.bg); });
-          // The Briar Castle (#615, Magi Jan 1): on its lane, only one exhausted
-          // creature on the opposing side recovers; its controller chooses.
-          var briar = [], held = [];
+          // Cards that keep creatures exhausted through Recover (Magi, Jan 1).
+          // Imprism (#329) holds the creature picked for it. On their own lane,
+          // Ivory Magistrate (#313) as Leader holds every exhausted creature
+          // opposing it, and The Briar Castle (#615) lets only one recover.
+          var on = function (id, num) { var c = G.cards[id]; return c.num === num && !c.down && !c.blot; };
+          var held = [], why = [];
+          G.seats.forEach(function (st) {
+            st.spell.forEach(function (id) {
+              if (on(id, 329)) (G.cards[id].tg || []).forEach(function (t) {
+                if (all.indexOf(t) >= 0 && G.cards[t].ex) { held.push(t); why.push('Imprism holds ' + nameOf(t)); }
+              });
+            });
+          });
           seat.lanes.forEach(function (ln, l) {
-            if (!G.seats[1 - s].lanes[l].bg.some(function (id) { return G.cards[id].num === 615 && !G.cards[id].down; })) return;
-            var tired = ln.cards.filter(function (id) { return isCreature(id) && G.cards[id].ex && !G.cards[id].shat; });
-            held = held.concat(tired.slice(1)); if (tired.length > 1) briar.push(l + 1);
+            var opp = G.seats[1 - s].lanes[l];
+            var tired = ln.cards.filter(function (id) { return isCreature(id) && G.cards[id].ex && !G.cards[id].shat && held.indexOf(id) < 0; });
+            var lead = opp.cards.filter(function (id) { return isCreature(id) && !G.cards[id].shat; })[0];
+            if (!tired.length) return;
+            if (lead && on(lead, 313)) { held = held.concat(tired); why.push('Ivory Magistrate holds lane ' + (l + 1)); }
+            else if (tired.length > 1 && opp.bg.some(function (id) { return on(id, 615); })) {
+              held = held.concat(tired.slice(1));
+              why.push('The Briar Castle lets only one creature recover on lane ' + (l + 1) + ' (the front one was readied; swap by hand to choose another)');
+            }
           });
           all.forEach(function (id) { if (!G.cards[id].shat && held.indexOf(id) < 0) G.cards[id].ex = false; });
-          toast(seat.name + ' recovers: everything is ready' + (briar.length ? ', except on lane ' + briar.join(' and ') + ': The Briar Castle lets only one exhausted creature recover there (the front one was readied; swap by hand if you choose another).' : '.'));
+          toast(seat.name + ' recovers: everything is ready' + (why.length ? ', except: ' + why.join('; ') : '') + '.');
         } else {
           if (seat.hand.length >= handSize(s) && !seat.madness) toast('Hand is already full.');
           while (seat.hand.length < handSize(s) && draw(s, true)) { /* refill */ }

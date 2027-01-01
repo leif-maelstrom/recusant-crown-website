@@ -828,12 +828,14 @@
       '<button type="button" class="gf-act" data-lk="end">Lock until the end of your next turn (Rime Flash, Spare Key)</button>' +
       '<button type="button" class="gf-act" data-lk="endOther">Lock until the end of the other seat\'s next turn, turn ' + (G.turn + 1) + ' (Rime Flash sprung by the other seat)</button>' +
       (st.lock ? '<button type="button" class="gf-act" data-lk="off">End the Lock now</button>' : '') +
+      (laneOpen(l) && !push ? '<button type="button" class="gf-act" data-lk="offPush">Push this lane for ' + esc(G.seats[1 - G.active].name) + ' (a card told them to, like Hearts-torn Battlecry)</button>' : '') +
       '<button type="button" class="gf-act" data-lk="open">Fix: open the lane</button>' +
       '<button type="button" class="gf-act" data-lk="shut">Fix: lock it until a new creature enters</button></div></div></div>');
     $('gfSheetBox').querySelector('.gf-sheet-body').addEventListener('click', function (e) {
       var b = e.target.closest('[data-lk]'); if (!b) return;
       var k = b.dataset.lk;
       closeSheet();
+      if (k === 'offPush') { startPush(1 - G.active, l); return; }
       act(function () {
         if (k === 'endOther') { st.lock = { until: G.turn + 1, at: 'end' }; toast('Lane ' + (l + 1) + ' is Locked until the end of turn ' + (G.turn + 1) + '.'); }
         else if (k === 'start' || k === 'end') { st.lock = { until: T, at: k }; toast('Lane ' + (l + 1) + ' is Locked until the ' + k + ' of turn ' + T + '.'); }

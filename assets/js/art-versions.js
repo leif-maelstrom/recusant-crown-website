@@ -301,7 +301,6 @@ window.RC_ART_V = {
   "0353-aureate-king": "fd5dbca8",
   "0355-the-glass-slipper": "b6d3689f",
   "0356-misophonia": "1895a900",
-  "0357-edict-of-silence": "f53c0cbb",
   "0358-seek-the-grail": "3f559370",
   "0359-the-last-page": "6f1af862",
   "0360-gag-order": "cc78d325",

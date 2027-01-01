@@ -1529,7 +1529,7 @@ window.RC_TTS = {
   "357": [
    4,
    26,
-   "Edict of Silence"
+   "Saint of the Pyre"
   ],
   "358": [
    4,

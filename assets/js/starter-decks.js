@@ -7,7 +7,7 @@
 window.RC_STARTER_DECKS = [
   {
     "id": "dream-frogs-and-fancies", "name": "Frogs and Fancies", "faction": "Dream", "set": "Fablemire-r2", "starter": "Starter 1: Dream vs Dark",
-    "description": "Fade them and fry them. Shieldmage Whispers and Salamander Knights blunt every push while Forgetful Goldfish, Haunting Stilldevil, Endless Hallway and Dreamwalker's Lantern pour the opponent's Dream into their Fade. Then Thought Cycle turns all that lost paper into one lane-clearing blast. Prince Stephen makes the Frogs fight like knights once Somnambulist Scholar is there to kiss him.",
+    "description": "Fade them and fry them. Shieldmage Whispers and Salamander Knights blunt every push while Forgetful Goldfish, Haunting Stilldevil and Dreamwalker's Lantern pour the opponent's Dream into their Fade. Then Thought Cycle turns all that lost paper into one lane-clearing blast. Prince Stephen makes the Frogs fight like knights once Somnambulist Scholar is there to kiss him.",
     "cards": [
       { "qty": 3, "number": 1, "name": "Shieldmage Whisper" },
       { "qty": 4, "number": 3, "name": "Well Gazer" },
@@ -23,7 +23,7 @@ window.RC_STARTER_DECKS = [
       { "qty": 3, "number": 22, "name": "Plumb the Depths" },
       { "qty": 3, "number": 27, "name": "Arcblast" },
       { "qty": 3, "number": 35, "name": "Thought Cycle" },
-      { "qty": 3, "number": 58, "name": "Endless Hallway" },
+      { "qty": 3, "number": 82, "name": "The Endless Stacks" },
       { "qty": 3, "number": 80, "name": "Dreamwalker's Lantern" },
       { "qty": 3, "number": 42, "name": "Whispering Wallpaper" },
       { "qty": 1, "number": 40, "name": "Dive Into the Mind" },

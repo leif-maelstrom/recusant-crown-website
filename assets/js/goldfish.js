@@ -271,7 +271,7 @@
       var lst = G.lanes[dest.l]; if (!lst.lock) lst.wait = false;   // a new creature entered (A54)
     }
     if (!(from && from.z === 'lane' && dest.z === 'lane')) c.shat = false;
-    if (!laneToLane) { c.pc = 0; c.doom = 0; c.gen = 0; c.pitch = false; c.ch = 0; c.track = null; c.tg = null; c.amb = false; c.dmg = 0; }
+    if (!laneToLane) { c.pc = 0; c.doom = 0; c.gen = 0; c.blot = 0; c.pitch = false; c.ch = 0; c.track = null; c.tg = null; c.amb = false; c.dmg = 0; }
     if (!BATTLEFIELD[dest.z]) questsLose(id);
     if (!BATTLEFIELD[dest.z]) { c.ex = false; c.down = false; c.sf = null; }
     if (c.fig && !BATTLEFIELD[dest.z]) { delete G.cards[id]; toast(c.fig.name + ' (figment) leaves the game.'); return; }
@@ -347,7 +347,18 @@
     if (G.active !== s) return;
     lanesInit();
     G.acts[k] = (G.acts[k] || 0) + 1;
+    if (k === 'rest') blotsRest(s);
     if (G.acts[k] > 1) toast(ACT_NAME[k] + ' is already used this turn, and your actions must differ' + (k === 'cast' ? ' (fine if this is part of a Chain)' : '') + '. Undo if that was a slip.');
+  }
+  // Blot (Magi, Jan 1): a card with a blot loses its text abilities; at 3 blots it fades;
+  // each Rest removes one blot from each card its player controls.
+  function blotsRest(s) {
+    var n = 0;
+    Object.keys(G.cards).forEach(function (id) {
+      var c = G.cards[id], w = c.blot && locate(id);
+      if (w && BATTLEFIELD[w.z] && w.s === s) { c.blot--; n++; }
+    });
+    if (n) toast('Rest: removed a blot from ' + n + ' card' + (n === 1 ? '' : 's') + '.');
   }
   // Dream Time (#407) in play: three different actions instead of two.
   function actsNeeded() {
@@ -479,6 +490,7 @@
     if (c.shat) chips += '<span class="gf-chip gf-shat">Shattered</span>';
     else if (c.sf && !c.down) chips += '<span class="gf-chip gf-sf">Steadfast</span>';
     if (c.doom) chips += '<span class="gf-chip gf-doom">Doom ' + c.doom + '</span>';
+    if (c.blot) chips += '<span class="gf-chip gf-doom">Blot ' + c.blot + '</span>';
     if (c.gen) chips += '<span class="gf-chip">&#9679; ' + c.gen + '</span>';
     if (c.pitch) chips += '<span class="gf-chip gf-pitch">Pitch</span>';
     if (c.dmg && !c.shat) chips += '<span class="gf-chip gf-dmg">' + c.dmg + ' dmg</span>';
@@ -615,6 +627,7 @@
       if (c.shat) g += btn('Remove Shattered', 'unshat');
       if (isCreature(id) && !printedSteadfast(id)) g += c.sf ? btn('Remove Steadfast', 'sf', ' data-z=""') : btn('Steadfast until end of turn', 'sf', ' data-z="eot"') + btn('Steadfast (lasting)', 'sf', ' data-z="on"');
       if (isCreature(id)) g += btn('+1 power', 'pc', ' data-d="1"') + btn('&minus;1 power', 'pc', ' data-d="-1"') + btn('Doom +', 'doom', ' data-d="1"') + btn('Doom &minus;', 'doom', ' data-d="-1"') + btn(c.pitch ? 'Remove Pitch' : 'Pitch token', 'pitch');
+      g += btn('Blot +', 'blot', ' data-d="1"') + btn('Blot &minus;', 'blot', ' data-d="-1"');
       g += btn('Counter +', 'gen', ' data-d="1"') + btn('Counter &minus;', 'gen', ' data-d="-1"');
       if (card && card.bloom) g += btn('Bloom again (+' + card.bloom + ' ' + RES_OF[card.faction] + ')', 'bloom');
       if (card && /^Spell\b/.test(card.type || '')) g += btn('Resolved: to Fade', 'to', ' data-z="fade"');
@@ -719,6 +732,11 @@
       if (a === 'ex') c.ex = !c.ex;
       else if (a === 'pc') c.pc = (c.pc || 0) + d;   // +1 and -1 counters cancel
       else if (a === 'doom') c.doom = Math.max(0, (c.doom || 0) + d);
+      else if (a === 'blot') {
+        c.blot = Math.max(0, (c.blot || 0) + d);
+        if (c.blot >= 3) { move(id, { z: 'fade' }); toast(nameOf(id) + ' has 3 blots and fades.'); }
+        else if (c.blot) toast(nameOf(id) + ' has ' + c.blot + ' blot' + (c.blot === 1 ? '' : 's') + ': it has no text abilities.');
+      }
       else if (a === 'gen') c.gen = Math.max(0, (c.gen || 0) + d);
       else if (a === 'pitch') c.pitch = !c.pitch;
       else if (a === 'down') c.down = !c.down;

@@ -1296,7 +1296,10 @@
         else if ((v === 'exhaust' || v === 'ready') && st[1] === 'self') { G.cards[id].ex = v === 'exhaust'; done.push(card.name + (v === 'exhaust' ? ' exhausts' : ' readies')); }
         else if (v === 'figment' && st[1] && typeof st[1].power === 'number') {
           var f = st[1], cnt = num(f.count) || 1, z = f.where === 'reserve' ? 'reserve' : 'lane', l = w.z === 'lane' ? w.l : 0;
-          for (var k = 0; k < cnt; k++) { var fid = 'f' + (++G.seq); G.cards[fid] = { id: fid, owner: me, fig: { name: f.name || 'Figment', power: f.power, bounty: String(f.bounty == null ? 0 : f.bounty), faction: f.faction || card.faction } }; listFor(me, z, l).push(fid); }
+          for (var k = 0; k < cnt; k++) { var fid = 'f' + (++G.seq); G.cards[fid] = { id: fid, owner: me, fig: { name: f.name || 'Figment', power: f.power, bounty: String(f.bounty == null ? 0 : f.bounty), faction: f.faction || card.faction } }; var lst = listFor(me, z, l), at = z === 'lane' && w.z === 'lane' ? lst.indexOf(id) : -1;
+            if (at >= 0 && /in front of/i.test(f.where || '')) lst.splice(at, 0, fid);   // e.g. Fairfavor's Guardian
+            else if (at >= 0 && /\bbehind\b/i.test(f.where || '')) lst.splice(at + 1, 0, fid);
+            else lst.push(fid); }
           done.push('creates ' + cnt + ' ' + (f.name || 'figment') + (f.where === 'choose' ? ' (drag it where it belongs)' : ''));
         } else hand.push(v === 'ask' ? st[1] : st.map(function (x) { return typeof x === 'object' ? JSON.stringify(x) : x; }).join(' '));
       });

@@ -134,7 +134,7 @@ window.RC_TTS = {
   "24": [
    0,
    23,
-   "Bonk"
+   "Lucid Pinch"
   ],
   "25": [
    0,
@@ -304,7 +304,7 @@ window.RC_TTS = {
   "58": [
    0,
    57,
-   "Endless Hallway"
+   "Local Revision"
   ],
   "59": [
    0,
@@ -324,7 +324,7 @@ window.RC_TTS = {
   "62": [
    0,
    61,
-   "Ghosts of the Past"
+   "Five More Minutes"
   ],
   "63": [
    0,

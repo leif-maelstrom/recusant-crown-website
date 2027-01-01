@@ -1149,6 +1149,10 @@
     }
     if (push.i >= push.steps.length && push.stage === 'stack') {
       push.stage = 'done';
+      (push.snaps || []).forEach(function (id) {
+        var w = locate(id);
+        if (w && w.z === 'hand') push.log.push('Snap: the push is over, so ' + G.seats[G.cards[id].owner].name + ' may now cast ' + nameOf(id) + ' from hand without paying its cost.');
+      });
       var checks = [];
       (push.shattered || []).forEach(function (id) { if (G.cards[id]) shatterNotes(id).forEach(function (n) { var nm = nameOf(n); if (checks.indexOf(nm) < 0) checks.push(nm); }); });
       if (checks.length) push.log.push('Check shatter and Bounty effects on: ' + checks.join(', ') + '.');
@@ -1182,6 +1186,7 @@
     if (anchors.length) {
       var aid = anchors.shift(); G.seats[s].hand.push(aid); G.seats[other].majesty += 1;
       log.push(G.seats[s].name + ': an anchor breaks (' + nameOf(aid) + ' to hand); ' + G.seats[other].name + ' gains 1 Majesty.');
+      if (has(aid, 'Snap')) (push.snaps = push.snaps || []).push(aid);   // never mid-push (Magi, Jan 1): offered when it ends
     } else log.push(G.seats[s].name + ' takes a hit with no anchors left on this lane and Awakens: the game ends, and they lose 1 Majesty.');
   }
   // One creature's hit: amount n onto the other side, Overload carrying on.

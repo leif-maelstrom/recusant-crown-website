@@ -732,7 +732,8 @@
       } else if (a === 'ending') {
         var card2 = info(id), end = textLine(card2, /^Ending/) || '', m = end.match(/\{Essence (\d+)\}/);
         if (m && !payAny(c.owner, +m[1])) { toast("Can't pay " + m[1] + ' for the Ending.'); return; }
-        if (/your (Act|action)\b/i.test(end)) useAct(c.owner, 'cast');   // which action pays an Ending is still open; counted as Cast
+        var ea = end.match(/your (Cast|Summon|Fight|Rest|Act|action)\b/i);   // the Ending uses the action printed on the card
+        if (ea) useAct(c.owner, /^(Act|action)$/i.test(ea[1]) ? 'cast' : ea[1].toLowerCase());
         move(id, { z: /Obliterate this Tale/i.test(end) ? 'obl' : 'fade' });
         toast(card2.name + ' ends: ' + end.replace(/^Ending\s*[—-]\s*[^:]*:\s*/, ''));
       } else if (a === 'deed') {

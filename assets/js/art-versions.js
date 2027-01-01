@@ -438,7 +438,6 @@ window.RC_ART_V = {
   "0571-treacherous-rumor": "134cc681",
   "0572-poisoned-apple": "3694fcf5",
   "0573-forged-deed": "ced1a7a3",
-  "0574-plot-twist": "12488d14",
   "0575-guard-rotation": "e25d9e37",
   "0576-devils-deal": "3ceac36d",
   "0577-stolen-locket": "24b755ae",

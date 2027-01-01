@@ -851,6 +851,7 @@
     var seat = G.seats[s], label = kind === 'recover' ? 'Recover' : 'Meditate';
     var what = kind === 'recover' ? 'Ready everything you control.' : 'Refill your hand to ' + handSize(s) + '.';
     if (kind === 'meditate' && seat.madness && noMeditateMadness(s)) what += ' Devour Mind: you can\'t remove Madness by Meditating.';
+    else if (kind === 'meditate' && seat.madness && hauntedMeditate(s)) what += ' Gossamer Haunt: each Madness you remove fades 3 cards from your Dream instead of 1.';
     openSheet('<div class="gf-sheet-body"><h3>' + esc(seat.name) + ': ' + label + '</h3><p class="gf-dim">' + what +
       ' This is your Rest action.</p><div class="gf-group"><div>' +
       '<button type="button" class="gf-act" data-rest="rest">' + label + ' as your Rest</button>' +
@@ -954,6 +955,12 @@
   // Devour Mind #39: its controller can't remove Madness by Meditating.
   function noMeditateMadness(s) {
     return Object.keys(G.cards).some(function (id) { var w = G.cards[id].num === 39 && locate(id); return w && w.s === s && BATTLEFIELD[w.z]; });
+  }
+
+  // Gossamer Haunt #75: opponents fade 3 per Madness removed by Meditating.
+  // Two Haunts don't stack (a reading, awaiting Magi).
+  function hauntedMeditate(s) {
+    return Object.keys(G.cards).some(function (id) { var c = G.cards[id], w = c.num === 75 && !c.down && !c.blot && locate(id); return w && w.s !== s && BATTLEFIELD[w.z]; });
   }
 
   function figmentSheet(s) {

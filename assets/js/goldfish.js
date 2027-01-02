@@ -1202,7 +1202,7 @@
       var aid = anchors.shift(); G.seats[s].hand.push(aid); G.seats[other].majesty += 1;
       log.push(G.seats[s].name + ': an anchor breaks (' + nameOf(aid) + ' to hand); ' + G.seats[other].name + ' gains 1 Majesty.');
       if (has(aid, 'Snap')) (push.snaps = push.snaps || []).push(aid);   // never mid-push (Magi, Jan 1): offered when it ends
-    } else log.push(G.seats[s].name + ' takes a hit with no anchors left on this lane and Awakens: the game ends, and they lose 1 Majesty.');
+    } else log.push(G.seats[s].name + ' takes a hit with no anchors left on this lane and Awakens: the game ends, and they lose 1 Majesty (never below 0).');
   }
   // One creature's hit: amount n onto the other side, Overload carrying on.
   function hit(st, n, overload) {
@@ -1321,7 +1321,7 @@
         if (v === 'draw' && (n = num(st[2])) != null) who(st[1]).forEach(function (s) { for (var k = 0; k < n; k++) draw(s, true); done.push(G.seats[s].name + ' draws ' + n); });
         else if (v === 'dreamFades' && (n = num(st[2])) != null) who(st[1]).forEach(function (s) { var sd = G.seats[s]; for (var k = 0; k < n && sd.dream.length; k++) sd.fade.push(sd.dream.shift()); done.push(sd.name + "'s Dream fades " + n); });
         else if (v === 'gain' && RES.indexOf(st[2]) >= 0 && (n = num(st[3])) != null) who(st[1]).forEach(function (s) { G.seats[s].res[st[2]] += n; done.push(G.seats[s].name + ' gains ' + n + ' ' + st[2]); });
-        else if ((v === 'madness' || v === 'majesty') && (n = num(st[2])) != null) who(st[1]).forEach(function (s) { G.seats[s][v] += n; done.push(G.seats[s].name + ' gains ' + n + ' ' + (v === 'madness' ? 'Madness' : 'Majesty')); });
+        else if ((v === 'madness' || v === 'majesty') && (n = num(st[2])) != null) who(st[1]).forEach(function (s) { G.seats[s][v] = Math.max(0, G.seats[s][v] + n); done.push(G.seats[s].name + ' gains ' + n + ' ' + (v === 'madness' ? 'Madness' : 'Majesty')); });
         else if (v === 'cycle') who(st[1]).forEach(function (s) { cycle(s); done.push(G.seats[s].name + "'s Dream cycles"); });
         else if (v === 'look' && st[1] === 'you' && (n = num(st[2])) != null) { look = n; done.push('look at your top ' + n); }
         else if (v === 'counter' && st[1] === 'self' && (n = num(st[3])) != null) {
@@ -1452,7 +1452,7 @@
         act(function () {
           var msg = nameOf(id) + ' is no longer shattered';
           if (back && p) {
-            if (p.r === 'Majesty') G.seats[p.s].majesty -= p.n; else G.seats[p.s].res[p.r] -= p.n;
+            if (p.r === 'Majesty') G.seats[p.s].majesty = Math.max(0, G.seats[p.s].majesty - p.n); else G.seats[p.s].res[p.r] -= p.n;
             msg += '; ' + G.seats[p.s].name + ' gives back ' + p.n + ' ' + p.r;
           }
           c.shat = false; c.paid = null;

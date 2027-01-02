@@ -215,8 +215,9 @@
   }
   function power(id) { return basePower(id) + (G.cards[id].pc || 0); }
   function isCreature(id) { var c = G.cards[id]; return !!c.fig || (info(id) || {}).kind === 'Entity'; }
-  // Steadfast (Rules Bible XI): the creature can't shatter; damage still
-  // marks it. Printed as a keyword, or granted by a card (c.sf: 'eot' lasts
+  // Steadfast (Rules Bible XI, Magi Jan 1): damage can't shatter it; if damage
+  // would, opponents Disregard it until end of turn (c.dis: their hits skip
+  // it). Shatter effects that aren't damage still shatter it. Printed as a keyword, or granted by a card (c.sf: 'eot' lasts
   // until end of turn, 'on' until you remove it).
   function printedSteadfast(id) { var card = info(id); return !!card && /(^|[.\n]\s*)Steadfast\b/.test(card.text || ''); }
   function steadfast(id) { return isCreature(id) && (!!G.cards[id].sf || printedSteadfast(id)); }
@@ -271,7 +272,7 @@
       var lst = G.lanes[dest.l]; if (!lst.lock) lst.wait = false;   // a new creature entered (A54)
     }
     if (!(from && from.z === 'lane' && dest.z === 'lane')) c.shat = false;
-    if (!laneToLane) { c.pc = 0; c.doom = 0; c.gen = 0; c.pitch = false; c.ch = 0; c.track = null; c.tg = null; c.amb = false; c.dmg = 0; }
+    if (!laneToLane) { c.came = dest.z === 'lane' ? G.turn : null; c.pc = 0; c.doom = 0; c.gen = 0; c.blot = 0; c.dis = false; c.pitch = false; c.ch = 0; c.track = null; c.tg = null; c.amb = false; c.dmg = 0; }
     if (!BATTLEFIELD[dest.z]) questsLose(id);
     if (!BATTLEFIELD[dest.z]) { c.ex = false; c.down = false; c.sf = null; }
     if (c.fig && !BATTLEFIELD[dest.z]) { delete G.cards[id]; toast(c.fig.name + ' (figment) leaves the game.'); return; }
@@ -347,7 +348,18 @@
     if (G.active !== s) return;
     lanesInit();
     G.acts[k] = (G.acts[k] || 0) + 1;
+    if (k === 'rest') blotsRest(s);
     if (G.acts[k] > 1) toast(ACT_NAME[k] + ' is already used this turn, and your actions must differ' + (k === 'cast' ? ' (fine if this is part of a Chain)' : '') + '. Undo if that was a slip.');
+  }
+  // Blot (Magi, Jan 1): a card with a blot loses its text abilities; at 3 blots it fades;
+  // each Rest removes one blot from each card its player controls.
+  function blotsRest(s) {
+    var n = 0;
+    Object.keys(G.cards).forEach(function (id) {
+      var c = G.cards[id], w = c.blot && locate(id);
+      if (w && BATTLEFIELD[w.z] && w.s === s) { c.blot--; n++; }
+    });
+    if (n) toast('Rest: removed a blot from ' + n + ' card' + (n === 1 ? '' : 's') + '.');
   }
   // Dream Time (#407) in play: three different actions instead of two.
   function actsNeeded() {
@@ -477,8 +489,10 @@
     var chips = '';
     if (isCreature(id) && (c.pc || c.fig) && !opts.noStats) chips += '<span class="gf-pow' + (c.pc > 0 ? ' up' : c.pc < 0 ? ' down' : '') + '">' + power(id) + '</span>';
     if (c.shat) chips += '<span class="gf-chip gf-shat">Shattered</span>';
+    else if (c.dis && !c.down) chips += '<span class="gf-chip gf-sf">Disregarded</span>';
     else if (c.sf && !c.down) chips += '<span class="gf-chip gf-sf">Steadfast</span>';
     if (c.doom) chips += '<span class="gf-chip gf-doom">Doom ' + c.doom + '</span>';
+    if (c.blot) chips += '<span class="gf-chip gf-doom">Blot ' + c.blot + '</span>';
     if (c.gen) chips += '<span class="gf-chip">&#9679; ' + c.gen + '</span>';
     if (c.pitch) chips += '<span class="gf-chip gf-pitch">Pitch</span>';
     if (c.dmg && !c.shat) chips += '<span class="gf-chip gf-dmg">' + c.dmg + ' dmg</span>';
@@ -527,7 +541,8 @@
       var ln = seat.lanes[l];
       return '<div class="gf-lane" data-zone="lane" data-seat="' + s + '" data-lane="' + l + '">' +
         '<h4>Lane ' + (l + 1) + ' <span class="gf-total" title="Power from ready creatures">' + laneTotal(s, l) + ' power</span>' +
-        (s === G.active && !push ? (laneOpen(l) ? ' <button type="button" class="gf-mini gf-pushbtn" data-push="' + l + '">Push</button>' : ' <span class="gf-dim" title="' + esc(laneWhy(l)) + '">' + (G.lanes[l].lock ? 'Locked' : 'locked') + '</span>') + ' <button type="button" class="gf-mini" data-lock="' + l + '" title="Lock this lane (Lock, Rime Flash, Spare Key) or fix its state">Lock</button>' : '') + '</h4>' +
+        (s === G.active && !push ? (laneOpen(l) ? ' <button type="button" class="gf-mini gf-pushbtn" data-push="' + l + '">Push</button>' : ' <span class="gf-dim" title="' + esc(laneWhy(l)) + '">' + (G.lanes[l].lock ? 'Locked' : 'locked') + '</span>') + ' <button type="button" class="gf-mini" data-lock="' + l + '" title="Lock this lane (Lock, Rime Flash, Spare Key) or fix its state">Lock</button>' : '') +
+        (s !== G.active && !push && laneOpen(l) && rushReady(s, l) ? ' <button type="button" class="gf-mini gf-pushbtn" data-rush="' + l + '" data-rseat="' + s + '" title="Rush pushes on any player\'s turn">Rush push</button>' : '') + '</h4>' +
         '<div class="gf-lane-cards">' + ln.cards.map(function (id) { return cardHtml(id); }).join('') + '</div>' +
         (ln.bg.length ? '<div class="gf-bg">' + ln.bg.map(function (id) { return cardHtml(id); }).join('') + '</div>' : '') +
         '<div class="gf-anchors">' + ln.anchors.map(function (id) { return '<button type="button" class="gf-card gf-anchor" data-id="' + id + '" title="Dream Anchor"><div class="gf-back"></div></button>'; }).join('') +
@@ -615,6 +630,7 @@
       if (c.shat) g += btn('Remove Shattered', 'unshat');
       if (isCreature(id) && !printedSteadfast(id)) g += c.sf ? btn('Remove Steadfast', 'sf', ' data-z=""') : btn('Steadfast until end of turn', 'sf', ' data-z="eot"') + btn('Steadfast (lasting)', 'sf', ' data-z="on"');
       if (isCreature(id)) g += btn('+1 power', 'pc', ' data-d="1"') + btn('&minus;1 power', 'pc', ' data-d="-1"') + btn('Doom +', 'doom', ' data-d="1"') + btn('Doom &minus;', 'doom', ' data-d="-1"') + btn(c.pitch ? 'Remove Pitch' : 'Pitch token', 'pitch');
+      g += btn('Blot +', 'blot', ' data-d="1"') + btn('Blot &minus;', 'blot', ' data-d="-1"');
       g += btn('Counter +', 'gen', ' data-d="1"') + btn('Counter &minus;', 'gen', ' data-d="-1"');
       if (card && card.bloom) g += btn('Bloom again (+' + card.bloom + ' ' + RES_OF[card.faction] + ')', 'bloom');
       if (card && /^Spell\b/.test(card.type || '')) g += btn('Resolved: to Fade', 'to', ' data-z="fade"');
@@ -719,6 +735,11 @@
       if (a === 'ex') c.ex = !c.ex;
       else if (a === 'pc') c.pc = (c.pc || 0) + d;   // +1 and -1 counters cancel
       else if (a === 'doom') c.doom = Math.max(0, (c.doom || 0) + d);
+      else if (a === 'blot') {
+        c.blot = Math.max(0, (c.blot || 0) + d);
+        if (c.blot >= 3) { move(id, { z: 'fade' }); toast(nameOf(id) + ' has 3 blots and fades.'); }
+        else if (c.blot) toast(nameOf(id) + ' has ' + c.blot + ' blot' + (c.blot === 1 ? '' : 's') + ': it has no text abilities.');
+      }
       else if (a === 'gen') c.gen = Math.max(0, (c.gen || 0) + d);
       else if (a === 'pitch') c.pitch = !c.pitch;
       else if (a === 'down') c.down = !c.down;
@@ -732,7 +753,8 @@
       } else if (a === 'ending') {
         var card2 = info(id), end = textLine(card2, /^Ending/) || '', m = end.match(/\{Essence (\d+)\}/);
         if (m && !payAny(c.owner, +m[1])) { toast("Can't pay " + m[1] + ' for the Ending.'); return; }
-        if (/your (Act|action)\b/i.test(end)) useAct(c.owner, 'cast');   // which action pays an Ending is still open; counted as Cast
+        var ea = end.match(/your (Cast|Summon|Fight|Rest|Act|action)\b/i);   // the Ending uses the action printed on the card
+        if (ea) useAct(c.owner, /^(Act|action)$/i.test(ea[1]) ? 'cast' : ea[1].toLowerCase());
         move(id, { z: /Obliterate this Tale/i.test(end) ? 'obl' : 'fade' });
         toast(card2.name + ' ends: ' + end.replace(/^Ending\s*[—-]\s*[^:]*:\s*/, ''));
       } else if (a === 'deed') {
@@ -804,15 +826,19 @@
       ' "Your next turn" is turn ' + T + '.</p><div class="gf-group"><div>' +
       '<button type="button" class="gf-act" data-lk="start">Lock until the start of your next turn (Lock)</button>' +
       '<button type="button" class="gf-act" data-lk="end">Lock until the end of your next turn (Rime Flash, Spare Key)</button>' +
+      '<button type="button" class="gf-act" data-lk="endOther">Lock until the end of the other seat\'s next turn, turn ' + (G.turn + 1) + ' (Rime Flash sprung by the other seat)</button>' +
       (st.lock ? '<button type="button" class="gf-act" data-lk="off">End the Lock now</button>' : '') +
+      (laneOpen(l) && !push ? '<button type="button" class="gf-act" data-lk="offPush">Push this lane for ' + esc(G.seats[1 - G.active].name) + ' (a card told them to, like Hearts-torn Battlecry)</button>' : '') +
       '<button type="button" class="gf-act" data-lk="open">Fix: open the lane</button>' +
       '<button type="button" class="gf-act" data-lk="shut">Fix: lock it until a new creature enters</button></div></div></div>');
     $('gfSheetBox').querySelector('.gf-sheet-body').addEventListener('click', function (e) {
       var b = e.target.closest('[data-lk]'); if (!b) return;
       var k = b.dataset.lk;
       closeSheet();
+      if (k === 'offPush') { startPush(1 - G.active, l); return; }
       act(function () {
-        if (k === 'start' || k === 'end') { st.lock = { until: T, at: k }; toast('Lane ' + (l + 1) + ' is Locked until the ' + k + ' of turn ' + T + '.'); }
+        if (k === 'endOther') { st.lock = { until: G.turn + 1, at: 'end' }; toast('Lane ' + (l + 1) + ' is Locked until the end of turn ' + (G.turn + 1) + '.'); }
+        else if (k === 'start' || k === 'end') { st.lock = { until: T, at: k }; toast('Lane ' + (l + 1) + ' is Locked until the ' + k + ' of turn ' + T + '.'); }
         else if (k === 'off') { st.lock = null; st.wait = false; st.open = bothHold(l); }
         else if (k === 'open') { st.lock = null; st.wait = false; st.open = true; }
         else { st.lock = null; st.open = false; st.wait = true; }
@@ -825,6 +851,7 @@
     var seat = G.seats[s], label = kind === 'recover' ? 'Recover' : 'Meditate';
     var what = kind === 'recover' ? 'Ready everything you control.' : 'Refill your hand to ' + handSize(s) + '.';
     if (kind === 'meditate' && seat.madness && noMeditateMadness(s)) what += ' Devour Mind: you can\'t remove Madness by Meditating.';
+    else if (kind === 'meditate' && seat.madness && hauntedMeditate(s)) what += ' Gossamer Haunt: each Madness you remove fades 3 cards from your Dream instead of 1.';
     openSheet('<div class="gf-sheet-body"><h3>' + esc(seat.name) + ': ' + label + '</h3><p class="gf-dim">' + what +
       ' This is your Rest action.</p><div class="gf-group"><div>' +
       '<button type="button" class="gf-act" data-rest="rest">' + label + ' as your Rest</button>' +
@@ -839,8 +866,32 @@
         if (kind === 'recover') {
           var all = seat.spell.concat(seat.reserve);
           seat.lanes.forEach(function (ln) { all = all.concat(ln.cards, ln.bg); });
-          all.forEach(function (id) { if (!G.cards[id].shat) G.cards[id].ex = false; });
-          toast(seat.name + ' recovers: everything is ready.');
+          // Cards that keep creatures exhausted through Recover (Magi, Jan 1).
+          // Imprism (#329) holds the creature picked for it. On their own lane,
+          // Ivory Magistrate (#313) as Leader holds every exhausted creature
+          // opposing it, and The Briar Castle (#615) lets only one recover.
+          var on = function (id, num) { var c = G.cards[id]; return c.num === num && !c.down && !c.blot; };
+          var held = [], why = [];
+          G.seats.forEach(function (st) {
+            st.spell.forEach(function (id) {
+              if (on(id, 329)) (G.cards[id].tg || []).forEach(function (t) {
+                if (all.indexOf(t) >= 0 && G.cards[t].ex) { held.push(t); why.push('Imprism holds ' + nameOf(t)); }
+              });
+            });
+          });
+          seat.lanes.forEach(function (ln, l) {
+            var opp = G.seats[1 - s].lanes[l];
+            var tired = ln.cards.filter(function (id) { return isCreature(id) && G.cards[id].ex && !G.cards[id].shat && held.indexOf(id) < 0; });
+            var lead = opp.cards.filter(function (id) { return isCreature(id) && !G.cards[id].shat; })[0];
+            if (!tired.length) return;
+            if (lead && on(lead, 313)) { held = held.concat(tired); why.push('Ivory Magistrate holds lane ' + (l + 1)); }
+            else if (tired.length > 1 && opp.bg.some(function (id) { return on(id, 615); })) {
+              held = held.concat(tired.slice(1));
+              why.push('The Briar Castle lets only one creature recover on lane ' + (l + 1) + ' (the front one was readied; swap by hand to choose another)');
+            }
+          });
+          all.forEach(function (id) { if (!G.cards[id].shat && held.indexOf(id) < 0) G.cards[id].ex = false; });
+          toast(seat.name + ' recovers: everything is ready' + (why.length ? ', except: ' + why.join('; ') : '') + '.');
         } else {
           if (seat.hand.length >= handSize(s) && !seat.madness) toast('Hand is already full.');
           while (seat.hand.length < handSize(s) && draw(s, true)) { /* refill */ }
@@ -906,6 +957,12 @@
     return Object.keys(G.cards).some(function (id) { var w = G.cards[id].num === 39 && locate(id); return w && w.s === s && BATTLEFIELD[w.z]; });
   }
 
+  // Gossamer Haunt #75: opponents fade 3 per Madness removed by Meditating.
+  // Two Haunts don't stack (a reading, awaiting Magi).
+  function hauntedMeditate(s) {
+    return Object.keys(G.cards).some(function (id) { var c = G.cards[id], w = c.num === 75 && !c.down && !c.blot && locate(id); return w && w.s !== s && BATTLEFIELD[w.z]; });
+  }
+
   function figmentSheet(s) {
     openSheet('<div class="gf-sheet-body gf-wide"><h3>Make a figment</h3><form id="gfFigForm" class="gf-form">' +
       '<label>Name <input name="name" value="Figment" maxlength="40"></label>' +
@@ -953,6 +1010,7 @@
       render();
       return;
     }
+    if ((t = e.target.closest('[data-rush]'))) { startPush(+t.dataset.rseat, +t.dataset.rush); return; }
     if ((t = e.target.closest('[data-push]'))) { startPush(G.active, +t.dataset.push); return; }
     if ((t = e.target.closest('[data-lock]'))) { lockSheet(+t.dataset.lock); return; }
     if ((t = e.target.closest('[data-maneuver]'))) { maneuverSheet(+t.dataset.maneuver); return; }
@@ -1016,7 +1074,7 @@
           move(id, { z: doomed ? 'obl' : 'fade' });
         });
         if (gone.length) toast('End of turn: ' + gone.join(', ') + ' fade.');
-        Object.keys(G.cards).forEach(function (id) { G.cards[id].dmg = 0; if (G.cards[id].sf === 'eot') G.cards[id].sf = null; });   // damage marks and "until end of turn" Steadfast last until end of turn
+        Object.keys(G.cards).forEach(function (id) { G.cards[id].dmg = 0; G.cards[id].dis = false; if (G.cards[id].sf === 'eot') G.cards[id].sf = null; });   // damage marks and "until end of turn" Steadfast last until end of turn
         G.broke.forEach(function (b, l) {   // A54: relock where an Anchor broke this turn
           if (b) { G.lanes[l].open = false; G.lanes[l].wait = true; toast('End of turn: lane ' + (l + 1) + ' locks (an Anchor broke there). It opens when a new creature enters.'); }
         });
@@ -1068,12 +1126,16 @@
     alt(pick(A, 'Rearguard'), pick(B, 'Rearguard'), 'Rearguard');
     return steps;
   }
+  // Rush works on any player's turn (Magi, Jan 1): a Rush creature that came
+  // in this turn on the other seat's side may push once any current push ends.
+  function rushReady(s, l) { return laneIds(s, l).filter(function (id) { return G.cards[id].came === G.turn && has(id, 'Rush'); })[0] || null; }
   function startPush(a, l) {
     if (!laneOpen(l)) { toast(laneWhy(l) + '.'); return; }
     lanesInit();
-    var extra = !!G.acts.fight;
+    var offTurn = a !== G.active, extra = !offTurn && !!G.acts.fight;
     act(function () {
-      if (!extra) useAct(a, 'fight');
+      if (offTurn) { var r = rushReady(a, l); if (r) G.cards[r].came = null; }   // one push per Rush creature
+      else if (!extra) useAct(a, 'fight');
       push = { a: a, l: l, steps: buildSteps(a, l), i: 0, mod: 0, broke: [false, false], log: ['Push on lane ' + (l + 1) + ' by ' + G.seats[a].name + '.'], stage: 'stack' };
       skipGone();
     });
@@ -1092,7 +1154,7 @@
   }
   // Who the next hit on side s lands on: a Heroic creature, else the Leader.
   function targetOn(s) {
-    var ids = laneIds(s, push.l).filter(function (id) { return !G.cards[id].shat && !(push.skipEx && G.cards[id].ex); });
+    var ids = laneIds(s, push.l).filter(function (id) { return !G.cards[id].shat && !G.cards[id].dis && !(push.skipEx && G.cards[id].ex); });
     return ids.filter(function (id) { return has(id, 'Heroic'); })[0] || ids[0] || null;
   }
   function skipGone() {
@@ -1102,6 +1164,10 @@
     }
     if (push.i >= push.steps.length && push.stage === 'stack') {
       push.stage = 'done';
+      (push.snaps || []).forEach(function (id) {
+        var w = locate(id);
+        if (w && w.z === 'hand') push.log.push('Snap: the push is over, so ' + G.seats[G.cards[id].owner].name + ' may now cast ' + nameOf(id) + ' from hand without paying its cost.');
+      });
       var checks = [];
       (push.shattered || []).forEach(function (id) { if (G.cards[id]) shatterNotes(id).forEach(function (n) { var nm = nameOf(n); if (checks.indexOf(nm) < 0) checks.push(nm); }); });
       if (checks.length) push.log.push('Check shatter and Bounty effects on: ' + checks.join(', ') + '.');
@@ -1115,12 +1181,14 @@
     else if (+b.amount > 0) { G.seats[by].res[b.res] += +b.amount; c.paid = { s: by, r: b.res, n: +b.amount }; log.push(nameOf(id) + ' shatters; ' + G.seats[by].name + ' collects ' + b.amount + ' ' + b.res + '.'); }
     else log.push(nameOf(id) + ' shatters.');
   }
-  // A Steadfast creature that would shatter in a push doesn't: the damage
-  // stays marked and the hit stops on it (Overload only carries on past a
-  // creature that is destroyed). Its own and other "would shatter" text is
-  // flagged so nothing is missed.
+  // A Steadfast creature that damage would shatter doesn't: opponents
+  // Disregard it until end of turn, so later hits skip it (and break an
+  // anchor if it was the last one standing). The damage stays marked and
+  // this hit stops on it (Overload only carries on past a shattered
+  // creature). Its own and other "would shatter" text is flagged.
   function steadfastHolds(id, log) {
-    log.push(nameOf(id) + ' is Steadfast: it does not shatter (' + (G.cards[id].dmg || 0) + ' damage stays marked).');
+    G.cards[id].dis = true;
+    log.push(nameOf(id) + ' is Steadfast: damage can\'t shatter it, so opponents Disregard it until end of turn (' + (G.cards[id].dmg || 0) + ' damage stays marked; later hits skip it).');
     var notes = shatterNotes(id).filter(function (oid) { return /would shatter/i.test(((info(oid) || {}).text || '').replace(/\([^)]*\)/g, '')); }).map(nameOf);
     if (notes.length) log.push('Check "would shatter" text on: ' + notes.join(', ') + '.');
   }
@@ -1133,7 +1201,8 @@
     if (anchors.length) {
       var aid = anchors.shift(); G.seats[s].hand.push(aid); G.seats[other].majesty += 1;
       log.push(G.seats[s].name + ': an anchor breaks (' + nameOf(aid) + ' to hand); ' + G.seats[other].name + ' gains 1 Majesty.');
-    } else log.push(G.seats[s].name + ' takes a hit with no anchors left on this lane and Awakens: the game ends, and they lose 1 Majesty.');
+      if (has(aid, 'Snap')) (push.snaps = push.snaps || []).push(aid);   // never mid-push (Magi, Jan 1): offered when it ends
+    } else log.push(G.seats[s].name + ' takes a hit with no anchors left on this lane and Awakens: the game ends, and they lose 1 Majesty (never below 0).');
   }
   // One creature's hit: amount n onto the other side, Overload carrying on.
   function hit(st, n, overload) {
@@ -1252,7 +1321,7 @@
         if (v === 'draw' && (n = num(st[2])) != null) who(st[1]).forEach(function (s) { for (var k = 0; k < n; k++) draw(s, true); done.push(G.seats[s].name + ' draws ' + n); });
         else if (v === 'dreamFades' && (n = num(st[2])) != null) who(st[1]).forEach(function (s) { var sd = G.seats[s]; for (var k = 0; k < n && sd.dream.length; k++) sd.fade.push(sd.dream.shift()); done.push(sd.name + "'s Dream fades " + n); });
         else if (v === 'gain' && RES.indexOf(st[2]) >= 0 && (n = num(st[3])) != null) who(st[1]).forEach(function (s) { G.seats[s].res[st[2]] += n; done.push(G.seats[s].name + ' gains ' + n + ' ' + st[2]); });
-        else if ((v === 'madness' || v === 'majesty') && (n = num(st[2])) != null) who(st[1]).forEach(function (s) { G.seats[s][v] += n; done.push(G.seats[s].name + ' gains ' + n + ' ' + (v === 'madness' ? 'Madness' : 'Majesty')); });
+        else if ((v === 'madness' || v === 'majesty') && (n = num(st[2])) != null) who(st[1]).forEach(function (s) { G.seats[s][v] = Math.max(0, G.seats[s][v] + n); done.push(G.seats[s].name + ' gains ' + n + ' ' + (v === 'madness' ? 'Madness' : 'Majesty')); });
         else if (v === 'cycle') who(st[1]).forEach(function (s) { cycle(s); done.push(G.seats[s].name + "'s Dream cycles"); });
         else if (v === 'look' && st[1] === 'you' && (n = num(st[2])) != null) { look = n; done.push('look at your top ' + n); }
         else if (v === 'counter' && st[1] === 'self' && (n = num(st[3])) != null) {
@@ -1263,7 +1332,10 @@
         else if ((v === 'exhaust' || v === 'ready') && st[1] === 'self') { G.cards[id].ex = v === 'exhaust'; done.push(card.name + (v === 'exhaust' ? ' exhausts' : ' readies')); }
         else if (v === 'figment' && st[1] && typeof st[1].power === 'number') {
           var f = st[1], cnt = num(f.count) || 1, z = f.where === 'reserve' ? 'reserve' : 'lane', l = w.z === 'lane' ? w.l : 0;
-          for (var k = 0; k < cnt; k++) { var fid = 'f' + (++G.seq); G.cards[fid] = { id: fid, owner: me, fig: { name: f.name || 'Figment', power: f.power, bounty: String(f.bounty == null ? 0 : f.bounty), faction: f.faction || card.faction } }; listFor(me, z, l).push(fid); }
+          for (var k = 0; k < cnt; k++) { var fid = 'f' + (++G.seq); G.cards[fid] = { id: fid, owner: me, fig: { name: f.name || 'Figment', power: f.power, bounty: String(f.bounty == null ? 0 : f.bounty), faction: f.faction || card.faction } }; var lst = listFor(me, z, l), at = z === 'lane' && w.z === 'lane' ? lst.indexOf(id) : -1;
+            if (at >= 0 && /in front of/i.test(f.where || '')) lst.splice(at, 0, fid);   // e.g. Fairfavor's Guardian
+            else if (at >= 0 && /\bbehind\b/i.test(f.where || '')) lst.splice(at + 1, 0, fid);
+            else lst.push(fid); }
           done.push('creates ' + cnt + ' ' + (f.name || 'figment') + (f.where === 'choose' ? ' (drag it where it belongs)' : ''));
         } else hand.push(v === 'ask' ? st[1] : st.map(function (x) { return typeof x === 'object' ? JSON.stringify(x) : x; }).join(' '));
       });
@@ -1323,8 +1395,8 @@
     var notes = shatterNotes(id);
     var h = '<div class="gf-sheet-body gf-wide"><h3>Shatter ' + esc(nameOf(id)) + '</h3>';
     if (steadfast(id)) {
-      h += '<div class="gf-group gf-warn"><p class="gf-full"><b>' + esc(nameOf(id)) + ' is Steadfast' + (printedSteadfast(id) ? '' : ' (granted' + (c.sf === 'eot' ? ' until end of turn' : '') + ')') + ': it can\'t shatter.</b> Damage still marks it. Shatter it only if a card overrides that (it lost its abilities, or a card obliterates or removes it instead).</p>' +
-        '<div>' + btn('Keep it: no shatter', 'keep') + '</div></div>';
+      h += '<div class="gf-group gf-warn"><p class="gf-full"><b>' + esc(nameOf(id)) + ' is Steadfast' + (printedSteadfast(id) ? '' : ' (granted' + (c.sf === 'eot' ? ' until end of turn' : '') + ')') + ': damage can\'t shatter it.</b> If damage would, opponents Disregard it until end of turn instead. A shatter effect that isn\'t damage still shatters it and pays its Bounty.</p>' +
+        '<div>' + btn('It was damage: Disregard it instead', 'keep') + '</div></div>';
     }
     if (b.majesty) h += '<p>Its Bounty is {Majesty}: 1 Majesty to its owner, ' + esc(G.seats[c.owner].name) + '.</p>';
     else h += '<p>Bounty ' + esc(b.amount == null ? 0 : b.amount) + '. Collected by <select id="gfBountySeat"><option value="0">' + esc(G.seats[0].name) + '</option><option value="1">' + esc(G.seats[1].name) + '</option></select></p>';
@@ -1349,7 +1421,7 @@
         var r = bt.dataset.r, who = sel ? +sel.value : c.owner;
         act(function () {
           c.shat = true; c.ex = true; c.paid = null;
-          var msg = nameOf(id) + ' shatters' + (steadfast(id) ? ' (Steadfast overridden)' : '');
+          var msg = nameOf(id) + ' shatters' + (steadfast(id) ? ' (not by damage, so Steadfast doesn\'t stop it)' : '');
           if (r === 'Majesty') { G.seats[c.owner].majesty += 1; c.paid = { s: c.owner, r: 'Majesty', n: 1 }; msg += '; ' + G.seats[c.owner].name + ' gains 1 Majesty.'; }
           else if (r && +b.amount > 0) { G.seats[who].res[r] += +b.amount; c.paid = { s: who, r: r, n: +b.amount }; msg += '; ' + G.seats[who].name + ' collects ' + b.amount + ' ' + r + '.'; }
           else msg += '; no Bounty.';
@@ -1360,7 +1432,7 @@
       });
     });
     var kb = $('gfSheetBox').querySelector('[data-act="keep"]');
-    if (kb) kb.addEventListener('click', function (e) { e.stopPropagation(); toast(nameOf(id) + ' is Steadfast and stays.'); closeSheet(); });
+    if (kb) kb.addEventListener('click', function (e) { e.stopPropagation(); act(function () { c.dis = true; toast(nameOf(id) + ' is Steadfast: opponents Disregard it until end of turn.'); }); closeSheet(); });
   }
   // Remove Shattered: the creature stays on the battlefield (a card saved
   // it, or the shatter was a slip). It stays exhausted unless you ready it.
@@ -1380,7 +1452,7 @@
         act(function () {
           var msg = nameOf(id) + ' is no longer shattered';
           if (back && p) {
-            if (p.r === 'Majesty') G.seats[p.s].majesty -= p.n; else G.seats[p.s].res[p.r] -= p.n;
+            if (p.r === 'Majesty') G.seats[p.s].majesty = Math.max(0, G.seats[p.s].majesty - p.n); else G.seats[p.s].res[p.r] -= p.n;
             msg += '; ' + G.seats[p.s].name + ' gives back ' + p.n + ' ' + p.r;
           }
           c.shat = false; c.paid = null;

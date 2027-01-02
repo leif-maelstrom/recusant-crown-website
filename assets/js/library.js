@@ -204,8 +204,8 @@
   }
 
   // ---- Search and filters ----
-  // Punctuation and spacing are ignored, so "snapcaster's wand" finds
-  // "Snapcasters Wand". A bare number (1, 0001 or #0001) finds that card;
+  // Punctuation and spacing are ignored, so "conductor's wand" finds
+  // "Conductors Wand". A bare number (1, 0001 or #0001) finds that card;
   // anything else searches names, type lines and rules text.
   function simplify(text) {
     return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();

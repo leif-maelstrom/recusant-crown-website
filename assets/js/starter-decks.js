@@ -7,7 +7,7 @@
 window.RC_STARTER_DECKS = [
   {
     "id": "dream-frogs-and-fancies", "name": "Frogs and Fancies", "faction": "Dream", "set": "Fablemire-r2", "starter": "Starter 1: Dream vs Dark",
-    "description": "Fade them and fry them. Shieldmage Whispers and Salamander Knights blunt every push while Forgetful Goldfish, Haunting Stilldevil, Endless Hallway and Dreamwalker's Lantern pour the opponent's Dream into their Fade. Then Thought Cycle turns all that lost paper into one lane-clearing blast. Prince Stephen makes the Frogs fight like knights once Somnambulist Scholar is there to kiss him.",
+    "description": "Fade them and fry them. Shieldmage Whispers and Salamander Knights blunt every push while Forgetful Goldfish, Haunting Stilldevil and Dreamwalker's Lantern pour the opponent's Dream into their Fade. Then Thought Cycle turns all that lost paper into one lane-clearing blast. Prince Stephen makes the Frogs fight like knights once Somnambulist Scholar is there to kiss him.",
     "cards": [
       { "qty": 3, "number": 1, "name": "Shieldmage Whisper" },
       { "qty": 4, "number": 3, "name": "Well Gazer" },
@@ -23,7 +23,7 @@ window.RC_STARTER_DECKS = [
       { "qty": 3, "number": 22, "name": "Plumb the Depths" },
       { "qty": 3, "number": 27, "name": "Arcblast" },
       { "qty": 3, "number": 35, "name": "Thought Cycle" },
-      { "qty": 3, "number": 58, "name": "Endless Hallway" },
+      { "qty": 3, "number": 82, "name": "The Endless Stacks" },
       { "qty": 3, "number": 80, "name": "Dreamwalker's Lantern" },
       { "qty": 3, "number": 42, "name": "Whispering Wallpaper" },
       { "qty": 1, "number": 40, "name": "Dive Into the Mind" },
@@ -86,14 +86,14 @@ window.RC_STARTER_DECKS = [
   },
   {
     "id": "light-the-ascendant-host", "name": "The Ascendant Host", "faction": "Light", "set": "Fablemire-r2", "starter": "Starter 2: Resolve vs Light",
-    "description": "Rich and righteous. Angels bloom faster than anyone and Choir Recruiter keeps finding more, while Ivory Keep and Virtue of Vigilance hold the walls. Spend the Light as fast as it comes: Dawnbringer Herald burns creatures, Burning Grasp withers them, Cathedral Pleroma and Laelaps make every point count. Sevenfold Seraph and Burning Tower close it out.",
+    "description": "Rich and righteous. Angels bloom faster than anyone and Choir Recruiter keeps finding more, while Ivory Keep and Virtue of Vigilance hold the walls. Spend the Light as fast as it comes: Focus Cutter burns creatures, Disintegrate erases them, Imprism and Ivory Magistrate freeze them in place, Cathedral Pleroma and Laelaps make every point count. Sevenfold Seraph and Burning Tower close it out.",
     "cards": [
       { "qty": 5, "number": 301, "name": "Marble Cherub" },
       { "qty": 4, "number": 305, "name": "Candlewing Seraph" },
       { "qty": 3, "number": 302, "name": "Ivory Courier" },
       { "qty": 3, "number": 304, "name": "Virtue of Generosity" },
       { "qty": 3, "number": 341, "name": "Virtue of Vigilance" },
-      { "qty": 3, "number": 362, "name": "Lantern Angel" },
+      { "qty": 3, "number": 313, "name": "Ivory Magistrate" },
       { "qty": 3, "number": 375, "name": "Seraph of Ashes" },
       { "qty": 3, "number": 363, "name": "Choir Recruiter" },
       { "qty": 3, "number": 316, "name": "Dawnbringer Herald" },
@@ -103,7 +103,7 @@ window.RC_STARTER_DECKS = [
       { "qty": 3, "number": 332, "name": "Focus Cutter" },
       { "qty": 3, "number": 330, "name": "Disintegrate" },
       { "qty": 3, "number": 367, "name": "Prism Ward" },
-      { "qty": 3, "number": 331, "name": "Burning Grasp" },
+      { "qty": 3, "number": 329, "name": "Imprism" },
       { "qty": 3, "number": 334, "name": "Cathedral Pleroma" },
       { "qty": 1, "number": 342, "name": "Laelaps, Perfect Hound" },
       { "qty": 1, "number": 306, "name": "Cathedral Cannon" },

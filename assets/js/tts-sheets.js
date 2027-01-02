@@ -134,7 +134,7 @@ window.RC_TTS = {
   "24": [
    0,
    23,
-   "Bonk"
+   "Lucid Pinch"
   ],
   "25": [
    0,
@@ -179,7 +179,7 @@ window.RC_TTS = {
   "33": [
    0,
    32,
-   "Snapcaster's Wand"
+   "Conductor's Wand"
   ],
   "34": [
    0,
@@ -284,7 +284,7 @@ window.RC_TTS = {
   "54": [
    0,
    53,
-   "Grimaulkin"
+   "Court Toady"
   ],
   "55": [
    0,
@@ -304,7 +304,7 @@ window.RC_TTS = {
   "58": [
    0,
    57,
-   "Endless Hallway"
+   "Local Revision"
   ],
   "59": [
    0,
@@ -324,7 +324,7 @@ window.RC_TTS = {
   "62": [
    0,
    61,
-   "Ghosts of the Past"
+   "Five More Minutes"
   ],
   "63": [
    0,
@@ -1044,7 +1044,7 @@ window.RC_TTS = {
   "238": [
    2,
    67,
-   "Dreamsieze"
+   "Dreamseize"
   ],
   "239": [
    2,
@@ -1359,7 +1359,7 @@ window.RC_TTS = {
   "322": [
    3,
    61,
-   "Virtue of Balance"
+   "Crested Devastator"
   ],
   "323": [
    3,
@@ -1389,7 +1389,7 @@ window.RC_TTS = {
   "328": [
    3,
    67,
-   "Champions Call"
+   "Coronation Choir"
   ],
   "329": [
    3,
@@ -1514,7 +1514,7 @@ window.RC_TTS = {
   "354": [
    4,
    23,
-   "Underlight Angler"
+   "Let Them Eat Cake"
   ],
   "355": [
    4,
@@ -1529,7 +1529,7 @@ window.RC_TTS = {
   "357": [
    4,
    26,
-   "Edict of Silence"
+   "Saint of the Pyre"
   ],
   "358": [
    4,
@@ -1569,7 +1569,7 @@ window.RC_TTS = {
   "365": [
    4,
    34,
-   "Midnight Bell"
+   "Spoiled Heiress"
   ],
   "366": [
    4,
@@ -2224,7 +2224,7 @@ window.RC_TTS = {
   "574": [
    6,
    27,
-   "Plot Twist"
+   "The Weary Ferryman"
   ],
   "575": [
    6,
@@ -2364,7 +2364,7 @@ window.RC_TTS = {
   "602": [
    6,
    55,
-   "Hush, Little Story"
+   "The Silver Spoon"
   ],
   "603": [
    6,
